@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Mera Shehar</title>
+<meta name="claude:search" content="A 3D open world city life game in Hinglish. The player has their own house, walks into other homes, delivers pizza, has a pet dog, hears cars, birds and voices, drives cars, talks to people, sleeps, and sees day turn to night. A small cartoon-style take on open city games.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font:16px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;right:12px;padding:10px 14px;border-radius:10px;background:#0009;color:#fff}
+#pad{position:fixed;bottom:24px;left:16px;right:16px;display:flex;justify-content:space-between}
+#pad div{display:flex;gap:10px}
+button{width:68px;height:68px;border:0;border-radius:50%;background:#0008;color:#fff;font-size:28px;touch-action:none}
+#car{display:none;position:fixed;right:16px;bottom:106px;background:#15803d}
+#mini{position:fixed;top:74px;right:12px;border-radius:10px;border:2px solid #fff8}
+#fade{position:fixed;inset:0;background:#000;color:#fff;font-size:40px;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 1s}
+#horn{display:none;position:fixed;right:16px;bottom:184px}
+#mute{position:fixed;left:12px;top:74px;width:48px;height:48px;font-size:22px}
+#again{display:none;position:fixed;top:45%;left:50%;transform:translateX(-50%);width:auto;height:auto;padding:14px 28px;border-radius:12px;font-size:20px;background:#d97706}
+</style>
+</head>
+<body>
+<div id="hud">Game load ho raha hai...</div>
+<div id="pad">
+  <div><button data-k="left" aria-label="Left mudo">◀</button><button data-k="right" aria-label="Right mudo">▶</button></div>
+  <div><button data-k="down" aria-label="Peeche">▼</button><button data-k="up" aria-label="Aage">▲</button></div>
+</div>
+<button id="car">🚗</button>
+<div id="fade">💤 So rahe ho...</div>
+<button id="horn" aria-label="Horn">📢</button>
+<button id="mute" aria-label="Awaaz on ya off">🔊</button>
+<canvas id="mini" width="120" height="120"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const hud = document.getElementById("hud"), mini = document.getElementById("mini").getContext("2d"), carBtn = document.getElementById("car");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fd0f0);
+scene.fog = new THREE.Fog(0x9fd0f0, 60, 170);
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 300);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+const hemi = new THREE.HemisphereLight(0xdbeeff, 0x4a5a35, 0.75);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe8bd, 0.8);
+sun.position.set(30, 50, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, {left:-35, right:35, top:35, bottom:-35, far:150});
+scene.add(sun, sun.target);
+
+const mats = {};
+function mesh(geo, color, x, y, z, parent = scene){
+  const m = new THREE.Mesh(geo, mats[color] || (mats[color] = new THREE.MeshStandardMaterial({color, roughness:0.8})));
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+const box = (w,h,d) => new THREE.BoxGeometry(w,h,d);
+const cyl = (a,b,h,n=12) => new THREE.CylinderGeometry(a,b,h,n);
+const ball = r => new THREE.SphereGeometry(r, 14, 10);
+const flat = (w,d,color,x,y,z) => mesh(box(w, 0.1, d), color, x, y, z);
+const cache = {};
+function texture(base, draw, rx, ry){
+  const key = [base, draw === bricks, rx, ry].join();
+  if(cache[key]) return cache[key];
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  draw(g);
+  const tx = new THREE.CanvasTexture(c);
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+  tx.repeat.set(rx, ry);
+  tx.anisotropy = 4;
+  return cache[key] = tx;
+}
+const noise = g => { for(let i = 0; i < 2500; i++){ g.fillStyle = Math.random() < 0.5 ? "#0000001c" : "#ffffff18"; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); } };
+const bricks = g => { noise(g); g.fillStyle = "#0000002e"; for(let y = 0; y < 128; y += 16){ g.fillRect(0, y, 128, 2); for(let x = (y / 16 % 2) * 16; x < 128; x += 32) g.fillRect(x, y, 2, 16); } };
+const textured = (geo, map, x, y, z, parent = scene) => {
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({map, roughness:0.9}));
+  m.position.set(x, y, z); m.receiveShadow = m.castShadow = true; parent.add(m); return m;
+};
+// Raat mein chamakne wali cheezein
+const glass = new THREE.MeshStandardMaterial({color:0x6cb4ee, emissive:0xffc966, emissiveIntensity:0, roughness:0.1, metalness:0.4});
+const bulb = new THREE.MeshStandardMaterial({color:0xfff2c0, emissive:0xffdd88, emissiveIntensity:0});
+const shine = (geo, mat, x, y, z, parent = scene) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+
+// Zameen, nadi, sadak, pul
+textured(box(400, 0.1, 400), texture("#568a3c", noise, 100, 100), 0, -0.1, 0);
+const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 12, 200, 6),
+  new THREE.MeshStandardMaterial({color:0x2b7fb8, roughness:0.15, metalness:0.3, flatShading:true}));
+water.rotation.x = -Math.PI / 2;
+water.position.y = 0.05;
+scene.add(water);
+flat(400, 1.5, 0xc9b27c, 0, 0.02, 6.7);
+flat(400, 1.5, 0xc9b27c, 0, 0.02, -6.7);
+textured(box(8, 0.1, 170), texture("#3b3f45", noise, 2, 42), 0, 0.08, 0);
+[24, -24].forEach(z => textured(box(170, 0.1, 8), texture("#3b3f45", noise, 42, 2), 0, 0.09, z));
+for(let i = -76; i <= 76; i += 5){
+  flat(0.25, 2.4, 0xf5f5f5, 0, 0.13, i);
+  flat(2.4, 0.25, 0xf5f5f5, i, 0.14, 24);
+  flat(2.4, 0.25, 0xf5f5f5, i, 0.14, -24);
+}
+[-4.2, 4.2].forEach(x => {
+  mesh(box(0.3, 0.25, 13), 0xb45309, x, 1.1, 0);
+  for(let z = -6; z <= 6; z += 2) mesh(box(0.25, 1.1, 0.25), 0x92400e, x, 0.55, z);
+});
+
+// Bade shehar ki sadkein aur pul
+const bridges = [0, -90, 90];
+[-90, 90].forEach(v => {
+  textured(box(8, 0.1, 380), texture("#3b3f45", noise, 2, 95), v, 0.08, 0);
+  textured(box(380, 0.1, 8), texture("#3b3f45", noise, 95, 2), 0, 0.09, v);
+  [-4.2, 4.2].forEach(o => mesh(box(0.3, 0.25, 13), 0xb45309, v + o, 1.1, 0));
+});
+
+// Ghar (andar ja sakte ho)
+const solids = [], houses = [], beds = [];
+function house(x, z, wall, roofColor, face, mine){
+  const g = new THREE.Group(), s = face ? -1 : 1;
+  g.position.set(x, 0, z); g.rotation.y = face; scene.add(g);
+  const brick = texture(wall, bricks, 3, 2);
+  const part = (w, h, d, px, py, pz) => textured(box(w, h, d), brick, px, py, pz, g);
+  const block = (px, pz, w, d) => solids.push({x:x + px * s, z:z + pz * s, w:w / 2, d:d / 2});
+  [[9, 0.3, 0, -3.85], [0.3, 8, -4.35, 0], [0.3, 8, 4.35, 0], [3.5, 0.3, -2.75, 3.85], [3.5, 0.3, 2.75, 3.85]].forEach(([w, d, px, pz]) => {
+    part(w, 3.6, d, px, 1.8, pz); block(px, pz, w, d);
+  });
+  textured(box(8.6, 0.1, 7.6), texture("#a9743f", bricks, 3, 3), 0, 0.08, 0, g);
+  const roof = new THREE.Group(); g.add(roof);
+  textured(box(2.4, 0.9, 0.3), brick, 0, 3.15, 3.85, roof);
+  const top = mesh(new THREE.ConeGeometry(6.7, 2.8, 4), roofColor, 0, 5, 0, roof);
+  top.rotation.y = Math.PI / 4; top.scale.z = 0.9;
+  [-2.7, 2.7].forEach(wx => {
+    mesh(box(1.7, 1.4, 0.1), 0xffffff, wx, 2.1, 4.02, g);
+    shine(box(1.5, 1.2, 0.12), glass, wx, 2.1, 4.05, g);
+    mesh(box(0.08, 1.2, 0.14), 0xffffff, wx, 2.1, 4.07, g);
+  });
+  // Palang
+  mesh(box(2, 0.5, 3), 0x6b4423, -3, 0.35, -2, g);
+  mesh(box(1.9, 0.25, 2.9), mine ? 0x2563eb : 0xb91c1c, -3, 0.7, -2, g);
+  mesh(box(1.4, 0.2, 0.7), 0xffffff, -3, 0.9, -3, g);
+  block(-3, -2, 2, 3);
+  // Mez, sofa, TV
+  mesh(box(1.8, 0.15, 1.2), 0x8b5a2b, 2.6, 0.9, -1.8, g);
+  mesh(box(0.2, 0.8, 0.2), 0x5b3a1e, 2.6, 0.45, -1.8, g);
+  block(2.6, -1.8, 1.8, 1.2);
+  mesh(box(1, 0.6, 2.6), 0x0f766e, 3.6, 0.45, 1.6, g);
+  mesh(box(0.35, 1.2, 2.6), 0x0f766e, 4.05, 0.9, 1.6, g);
+  block(3.6, 1.6, 1, 2.6);
+  mesh(box(0.2, 1.1, 1.8), 0x111111, -4.05, 1.7, 1.5, g);
+  // Sajawat: kaleen, fridge, rasoi, lamp, painting, paudha
+  mesh(box(3, 0.04, 2.2), 0x9f1239, 0.2, 0.16, 0.6, g);
+  mesh(box(1.1, 2.2, 0.9), 0xe5e7eb, 1, 1.2, -3.2, g);
+  mesh(box(1.8, 1, 0.9), 0x475569, -0.6, 0.6, -3.2, g);
+  block(1, -3.2, 1.1, 0.9); block(-0.6, -3.2, 1.8, 0.9);
+  mesh(cyl(0.05, 0.05, 1.6), 0x222222, -3.9, 0.9, 0, g);
+  shine(ball(0.25), bulb, -3.9, 1.8, 0, g);
+  mesh(box(1.6, 1, 0.08), 0xfbbf24, -2.2, 2.3, -3.65, g);
+  mesh(box(1.4, 0.8, 0.1), 0x38bdf8, -2.2, 2.3, -3.64, g);
+  mesh(cyl(0.3, 0.2, 0.5), 0x9a3412, 3.7, 0.4, 3.2, g);
+  mesh(ball(0.45), 0x15803d, 3.7, 1, 3.2, g);
+  houses.push({x, z, roof, g});
+  if(mine) beds.push({x:x - 3 * s, z:z - 2 * s});
+}
+function sign(text, x, y, z){
+  const c = document.createElement("canvas"); c.width = 256; c.height = 64;
+  const g = c.getContext("2d");
+  g.fillStyle = "#14532d"; g.fillRect(0, 0, 256, 64);
+  g.fillStyle = "#fff"; g.font = "bold 34px sans-serif"; g.textAlign = "center"; g.fillText(text, 128, 44);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));
+  sp.position.set(x, y, z); sp.scale.set(5, 1.25, 1); scene.add(sp); return sp;
+}
+const walls = ["#d9b77e", "#c4786a", "#93b2c9", "#b5cfa9", "#d8c35a"], roofs = [0x8b2c2c, 0x5a3624, 0x2f4050];
+[-36, -23, -11, 11, 23, 36].forEach((x, i) => {
+  house(x, 34, walls[i % 5], roofs[i % 3], Math.PI, x === 11);
+  house(x, 14, walls[(i+2) % 5], roofs[(i+1) % 3], 0);
+  house(x, -34, walls[(i+3) % 5], roofs[(i+2) % 3], 0);
+});
+const homeSign = sign("🏠 MERA GHAR", 11, 7.6, 34);
+// Naye mohalle
+for(let x = -165, i = 0; x <= 165; x += 15){
+  if(Math.abs(Math.abs(x) - 90) < 11 || Math.abs(x) < 9) continue;
+  [[76, 0], [104, Math.PI], [-76, Math.PI], [-104, 0]].forEach(([z, f]) => { i++; house(x, z, walls[i % 5], roofs[i % 3], f); });
+}
+
+// Unchi imaratein
+function tower(x, z, h, color){
+  textured(box(8, h, 8), texture(color, bricks, 3, h / 3), x, h / 2, z);
+  for(let y = 2; y < h - 1; y += 2.6) [-2.4, 0, 2.4].forEach(o => {
+    [4.05, -4.05].forEach(f => {
+      shine(box(1.3, 1.4, 0.1), glass, x + o, y, z + f);
+      shine(box(0.1, 1.4, 1.3), glass, x + f, y, z + o);
+    });
+  });
+  solids.push({x, z, w:4, d:4});
+}
+for(let i = 0, x = -60; x <= 60; x += 15, i++){
+  if(Math.abs(x) < 8) x = 12;
+  tower(x, -60, 12 + (i * 7) % 13, ["#8a8f99", "#a98467", "#6d7f94"][i % 3]);
+  tower(x, 60, 10 + (i * 5) % 11, ["#9c6b5e", "#7d8b6f", "#9a9a8c"][i % 3]);
+}
+[-55, 55].forEach(x => [-40, -13, 13, 40].forEach((z, i) => tower(x, z, 9 + i * 3, "#7b7f8c")));
+
+for(let x = -165; x <= 165; x += 22) [-145, 145].forEach((z, i) => {
+  if(Math.abs(Math.abs(x) - 90) < 9 || Math.abs(x) < 9) return;
+  tower(x, z, 14 + Math.abs(x + i * 7) % 18, x % 2 ? "#8a8f99" : "#a98467");
+});
+for(let i = 0; i < 40; i++){
+  const a = i / 40 * Math.PI * 2;
+  mesh(new THREE.ConeGeometry(30, 30 + (i * 13) % 25, 7), 0x5f7565, Math.cos(a) * 225, 12, Math.sin(a) * 225).castShadow = false;
+}
+// Park aur fountain
+textured(box(30, 0.1, 16), texture("#6fae45", noise, 8, 4), -30, 0.04, 75 - 29);
+mesh(cyl(3, 3.2, 0.8, 24), 0x9ca3af, -30, 0.4, 46);
+mesh(cyl(2.6, 2.6, 0.1, 24), 0x38bdf8, -30, 0.85, 46);
+mesh(cyl(0.3, 0.4, 2.5), 0x9ca3af, -30, 1.6, 46);
+solids.push({x:-30, z:46, w:3, d:3});
+const drops = [...Array(16)].map(() => mesh(ball(0.12), 0x7dd3fc, -30, 3, 46));
+
+// Street light
+[-45, -30, -17, 17, 30, 45].forEach(x => [19, -19].forEach(z => {
+  mesh(cyl(0.1, 0.14, 5), 0x30343a, x, 2.5, z);
+  shine(ball(0.35), bulb, x, 5.1, z);
+  solids.push({x, z, w:0.15, d:0.15});
+}));
+
+// Ped
+const treeAt = [];
+for(let x = -52; x <= 52; x += 7) [-14, -46, 46].forEach(z => {
+  if(Math.abs(x) < 9 || Math.abs(x) > 48) return;
+  const tx = x + Math.random() * 2, tz = z + Math.random() * 3;
+  mesh(cyl(0.25, 0.4, 2.4), 0x6f4523, tx, 1.2, tz);
+  mesh(ball(1.6), 0x2f7d32, tx, 3.3, tz);
+  mesh(ball(1.1), 0x3d9140, tx + 0.8, 4.1, tz);
+  treeAt.push({x:tx, z:tz});
+});
+
+// Insaan (haath-pair hilte hain)
+function human(shirt, pant){
+  const g = new THREE.Group();
+  const limb = (x, y, color, len, r) => {
+    const p = new THREE.Group();
+    p.position.set(x, y, 0);
+    mesh(cyl(r, r * 0.8, len), color, 0, -len / 2, 0, p);
+    g.add(p);
+    return p;
+  };
+  mesh(cyl(0.33, 0.27, 0.85), shirt, 0, 1.25, 0, g);
+  mesh(ball(0.27), 0xe0ac80, 0, 1.95, 0, g);
+  mesh(ball(0.28), 0x241a14, 0, 2.03, -0.06, g);
+  [-0.08, 0.08].forEach(x => mesh(ball(0.035), 0x111111, x, 1.98, 0.26, g));
+  g.limbs = [limb(-0.16, 0.85, pant, 0.85, 0.13), limb(0.16, 0.85, pant, 0.85, 0.13),
+             limb(-0.43, 1.6, shirt, 0.75, 0.1), limb(0.43, 1.6, shirt, 0.75, 0.1)];
+  scene.add(g);
+  return g;
+}
+function walk(h, t, moving){
+  const a = moving ? Math.sin(t * 9) * 0.6 : 0;
+  h.limbs.forEach((l, i) => l.rotation.x = (i === 0 || i === 3) ? a : -a);
+}
+const people = [0xd946ef, 0xf97316, 0x14b8a6, 0xeab308, 0xef4444, 0x8b5cf6, 0xffffff, 0x0ea5e9].map((c, i) => ({
+  h:human(c, 0x374151), x:(i % 2 ? 1 : -1) * (14 + i * 3), z:[19, 29, -19, -29][i % 4], phase:i * 1.7
+}));
+
+// Gaadi
+function makeCar(color){
+  const g = new THREE.Group();
+  mesh(box(2.2, 0.7, 4.2), color, 0, 0.8, 0, g);
+  mesh(box(2, 0.75, 2.1), color, 0, 1.5, -0.2, g);
+  mesh(box(2.04, 0.5, 1.8), 0x243b53, 0, 1.55, -0.2, g);
+  mesh(box(1.8, 0.5, 2.14), 0x243b53, 0, 1.55, -0.2, g);
+  g.wheels = [[-1.1, 1.35], [1.1, 1.35], [-1.1, -1.35], [1.1, -1.35]].map(([x, z]) => {
+    const w = new THREE.Group();
+    mesh(cyl(0.48, 0.48, 0.35, 18), 0x141414, 0, 0, 0, w).rotation.z = Math.PI / 2;
+    mesh(box(0.38, 0.55, 0.12), 0xc0c4c8, 0, 0, 0, w);
+    w.position.set(x, 0.55, z);
+    g.add(w);
+    return w;
+  });
+  [-0.7, 0.7].forEach(x => {
+    mesh(box(0.4, 0.22, 0.1), 0xfff6b0, x, 0.9, 2.12, g);
+    mesh(box(0.4, 0.22, 0.1), 0xd61f1f, x, 0.9, -2.12, g);
+  });
+  scene.add(g);
+  return g;
+}
+const traffic = [[0xdc2626, 26, 1], [0xfacc15, 22, -1], [0x2563eb, -22, 1], [0xf8fafc, -26, -1]]
+  .map(([c, z, dir], i) => ({g:makeCar(c), z, dir, start:-40 + i * 25}));
+const parked = [[0x16a34a, 17, 28.4], [0xf97316, -17, 18.8], [0x7c3aed, 30, -17], [0x0891b2, -44, 29.5]]
+  .map(([c, x, z]) => { const g = makeCar(c); g.position.set(x, 0, z); g.rotation.y = Math.PI / 2; return g; });
+let myCar = parked[0];
+
+const player = human(0x2563eb, 0x1f2937);
+// Pizza dukaan
+mesh(box(6, 3.5, 5), 0xdc2626, -16, 1.75, 46);
+mesh(box(6.6, 0.5, 5.6), 0xfacc15, -16, 3.7, 46);
+solids.push({x:-16, z:46, w:3, d:2.5});
+sign("🍕 PIZZA", -16, 5, 46);
+const counter = {x:-16, z:42};
+const marker = mesh(cyl(1.2, 1.2, 0.2, 24), 0xfacc15, counter.x, 0.2, counter.z);
+const beam = mesh(cyl(0.25, 0.25, 25, 8), 0xfacc15, counter.x, 12, counter.z);
+let order = null, money = 0;
+function setTarget(q){ marker.position.set(q.x, 0.2, q.z); beam.position.set(q.x, 12, q.z); }
+// Pet kutta
+const dog = new THREE.Group();
+mesh(box(0.5, 0.45, 1), 0xc2813a, 0, 0.55, 0, dog);
+mesh(box(0.45, 0.45, 0.45), 0xc2813a, 0, 0.95, 0.6, dog);
+mesh(box(0.2, 0.15, 0.25), 0x3f2a14, 0, 0.87, 0.9, dog);
+[-0.16, 0.16].forEach(x => mesh(box(0.1, 0.25, 0.1), 0x6b4423, x, 1.25, 0.55, dog));
+const legs = [[-0.17, 0.35], [0.17, 0.35], [-0.17, -0.35], [0.17, -0.35]].map(([x, z]) => mesh(box(0.13, 0.4, 0.13), 0xc2813a, x, 0.2, z, dog));
+const tail = mesh(box(0.1, 0.1, 0.5), 0xc2813a, 0, 0.8, -0.65, dog);
+scene.add(dog);
+let driving, speed, t = 0, hour = 9, msgTime = 0;
+const press = {};
+function say(msg, secs = 4){ hud.textContent = msg; msgTime = secs; }
+const lines = [
+  ["Arre bhai, kaise ho?", "अरे भाई, कैसे हो?"], ["Aaj mausam mast hai!", "आज मौसम मस्त है!"],
+  ["Nayi gaadi li kya?", "नई गाड़ी ली क्या?"], ["Mere ghar chai peene aana.", "मेरे घर चाय पीने आना।"],
+  ["Tumhara kutta bahut pyara hai.", "तुम्हारा कुत्ता बहुत प्यारा है।"], ["Pizza ki dukaan mein kaam mil raha hai.", "पिज़्ज़ा की दुकान में काम मिल रहा है।"]];
+let sleeping = 0;
+// Awaazein (sab code se banti hain, koi file nahi)
+let ac, out, engine, engineGain, riverSnd, muted = false, birdIn = 1, stepIn = 0, barkIn = 6;
+function initSound(){
+  if(ac){ ac.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return;
+  ac = new AC();
+  out = ac.createGain(); out.gain.value = muted ? 0 : 0.6; out.connect(ac.destination);
+  engine = ac.createOscillator(); engine.type = "sawtooth"; engine.frequency.value = 50;
+  const low = ac.createBiquadFilter(); low.type = "lowpass"; low.frequency.value = 320;
+  engineGain = ac.createGain(); engineGain.gain.value = 0;
+  engine.connect(low); low.connect(engineGain); engineGain.connect(out); engine.start();
+  // Nadi ki awaaz
+  const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0);
+  for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+  const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 600;
+  riverSnd = ac.createGain(); riverSnd.gain.value = 0;
+  src.connect(f); f.connect(riverSnd); riverSnd.connect(out); src.start();
+}
+function tone(from, to, len, vol, type = "sine", delay = 0){
+  if(!ac || vol <= 0) return;
+  const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + delay;
+  o.type = type;
+  o.frequency.setValueAtTime(from, at); o.frequency.exponentialRampToValueAtTime(to, at + len);
+  g.gain.setValueAtTime(0.001, at); g.gain.linearRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.001, at + len);
+  o.connect(g); g.connect(out); o.start(at); o.stop(at + len);
+}
+const horn = () => { tone(420, 415, 0.45, 0.2, "square"); tone(340, 336, 0.45, 0.2, "square"); };
+const bark = vol => [0, 0.2].forEach(d => tone(500, 220, 0.12, vol, "sawtooth", d));
+function speak(text, roman, pitch){
+  if(muted) return;
+  const synth = window.speechSynthesis;
+  const babble = () => [...Array(8)].forEach((_, i) => tone(170 * pitch + Math.random() * 90, 150 * pitch + Math.random() * 60, 0.11, 0.18, "triangle", i * 0.13));
+  if(!synth || !window.SpeechSynthesisUtterance){ say("🗣️ " + roman + " (is app mein bolne wali awaaz nahi hai, Chrome mein kholo)", 6); return babble(); }
+  const hindi = synth.getVoices().find(v => v.lang.replace("_", "-").startsWith("hi"));
+  // Hindi awaaz na ho to Roman text phone ki default awaaz se
+  const u = new SpeechSynthesisUtterance(hindi || !synth.getVoices().length ? text : roman);
+  if(hindi) u.voice = hindi;
+  u.lang = hindi || !synth.getVoices().length ? "hi-IN" : "en-IN";
+  u.pitch = pitch;
+  let started = false;
+  u.onstart = () => started = true;
+  synth.cancel();
+  synth.speak(u);
+  setTimeout(() => { if(!started && !muted) babble(); }, 1500);
+}
+window.speechSynthesis?.getVoices();
+addEventListener("pointerdown", initSound);
+addEventListener("keydown", initSound);
+document.getElementById("horn").onclick = horn;
+document.getElementById("mute").onclick = e => {
+  muted = !muted; initSound();
+  if(out) out.gain.value = muted ? 0 : 0.6;
+  if(muted && window.speechSynthesis) speechSynthesis.cancel();
+  e.target.textContent = muted ? "🔇" : "🔊";
+};
+const fade = document.getElementById("fade");
+function action(){
+  if(sleeping > 0) return;
+  const p = player.position;
+  if(driving){
+    const side = [1, -1].map(k => ({
+      x:myCar.position.x + Math.cos(myCar.rotation.y) * 2.2 * k,
+      z:myCar.position.z - Math.sin(myCar.rotation.y) * 2.2 * k
+    })).find(q => free(q.x, q.z, 0.5));
+    if(!side) return;
+    driving = false; speed = 0; player.visible = true;
+    p.set(side.x, 0, side.z);
+    return;
+  }
+  const near = nearby();
+  if(near.car){ myCar = near.car; driving = true; speed = 0; player.visible = false; }
+  else if(near.bed){
+    sleeping = 4;
+    const bed = beds[0];
+    p.set(bed.x, 1, bed.z + 1); player.rotation.set(-Math.PI / 2, 0, 0); walk(player, 0, false);
+  }
+  else if(near.pizza){
+    order = houses[Math.floor(Math.random() * houses.length)];
+    const front = order.g.rotation.y ? -5.5 : 5.5;
+    order = {x:order.x, z:order.z + front};
+    setTarget(order); tone(660, 660, 0.12, 0.2); say("🍕 Order mila! Peeli roshni wale ghar pahunchao.");
+  }
+  else if(near.person){
+    const [shown, spoken] = lines[Math.floor(Math.random() * lines.length)];
+    say("🗣️ " + shown);
+    speak(spoken, shown, 0.7 + Math.random() * 0.7);
+  }
+}
+function nearby(){
+  const p = player.position, close = (q, d) => Math.hypot(q.x - p.x, q.z - p.z) < d;
+  return {car:parked.find(c => close(c.position, 3.8)), bed:beds.some(b => close(b, 3)), person:people.some(n => close(n.h.position, 2.5)), pizza:!order && close(counter, 3.5)};
+}
+carBtn.onclick = action;
+
+function free(x, z, r){
+  if(Math.abs(x) > 185 || Math.abs(z) > 185) return false;
+  if(Math.abs(z) < 6 + r && !bridges.some(b => Math.abs(x - b) < 4 - r)) return false; // nadi
+  if(solids.some(s => Math.abs(x - s.x) < s.w + r && Math.abs(z - s.z) < s.d + r)) return false;
+  if(treeAt.some(p => Math.hypot(x - p.x, z - p.z) < 0.4 + r)) return false;
+  return !(driving && parked.some(c => c !== myCar && Math.hypot(x - c.position.x, z - c.position.z) < 3));
+}
+
+document.querySelectorAll("[data-k]").forEach(b => {
+  b.onpointerdown = () => press[b.dataset.k] = true;
+  b.onpointerup = b.onpointercancel = b.onpointerleave = () => press[b.dataset.k] = false;
+});
+const map = {arrowup:"up", arrowdown:"down", arrowleft:"left", arrowright:"right", w:"up", s:"down", a:"left", d:"right"};
+addEventListener("keydown", e => {
+  const k = map[e.key.toLowerCase()];
+  if(k){ press[k] = true; e.preventDefault(); }
+  if(e.key.toLowerCase() === "e" && !e.repeat) action();
+});
+addEventListener("keyup", e => { const k = map[e.key.toLowerCase()]; if(k) press[k] = false; });
+
+const clock = new THREE.Clock(), eye = new THREE.Vector3(6, 6, 40), wp = water.geometry.attributes.position;
+function loop(){
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  t += dt;
+  for(let i = 0; i < wp.count; i++) wp.setZ(i, Math.sin(wp.getX(i) * 0.8 + t * 2) * 0.03 + Math.cos(wp.getY(i) * 1.3 + t * 3) * 0.02);
+  wp.needsUpdate = true;
+
+  const who = driving ? myCar : player;
+  {
+    const turn = (press.left ? 1 : 0) - (press.right ? 1 : 0);
+    const gas = sleeping > 0 ? 0 : (press.up ? 1 : 0) - (press.down ? 1 : 0);
+    if(driving){
+      speed += (gas * 22 - speed) * Math.min(1, dt * 1.8);
+      who.rotation.y += turn * 1.8 * dt * Math.max(-1, Math.min(1, speed / 6));
+      who.wheels.forEach(w => w.rotation.x += speed * dt / 0.48);
+    } else {
+      speed = gas * 7;
+      if(sleeping <= 0) who.rotation.y += turn * 2.6 * dt;
+      walk(player, t, gas !== 0);
+    }
+    const nx = who.position.x + Math.sin(who.rotation.y) * speed * dt;
+    const nz = who.position.z + Math.cos(who.rotation.y) * speed * dt;
+    if(free(nx, nz, driving ? 1.4 : 0.4)) who.position.set(nx, 0, nz);
+    else speed = 0;
+  }
+
+  if(sleeping > 0){
+    sleeping -= dt;
+    fade.style.opacity = sleeping < 2.8 && sleeping > 1 ? 1 : 0;
+    if(sleeping < 1.8 && sleeping + dt >= 1.8) hour = hour > 5 && hour < 17 ? 20 : 7;
+    if(sleeping <= 0){
+      player.rotation.set(0, 0, 0); player.position.set(beds[0].x - 2, 0, beds[0].z);
+      say(hour < 12 ? "Good morning! ☀️" : "Neend poori. Ab shaam ho gayi 🌙");
+    }
+  }
+  if(order && Math.hypot(who.position.x - order.x, who.position.z - order.z) < 3.5){
+    order = null; money += 100; [784, 988, 1319].forEach((f, i) => tone(f, f, 0.2, 0.2, "sine", i * 0.12)); setTarget(counter); say("✅ Delivery ho gayi! ₹100 mile. Total ₹" + money);
+  }
+  beam.visible = marker.visible = true;
+  document.getElementById("horn").style.display = driving ? "block" : "none";
+  if(ac){
+    const now = ac.currentTime;
+    engine.frequency.setTargetAtTime(45 + Math.abs(speed) * 6, now, 0.1);
+    engineGain.gain.setTargetAtTime(driving ? 0.05 + Math.abs(speed) * 0.003 : 0, now, 0.1);
+    riverSnd.gain.setTargetAtTime(Math.max(0, 1 - Math.abs(who.position.z) / 25) * 0.15, now, 0.3);
+    birdIn -= dt;
+    if(birdIn < 0){
+      if(hour > 6 && hour < 18){
+        const f = 2200 + Math.random() * 1500;
+        for(let i = 0; i < 2 + Math.random() * 3; i++) tone(f, f * 1.4, 0.09, 0.07, "sine", i * 0.13);
+        birdIn = 0.8 + Math.random() * 3;
+      } else {
+        for(let i = 0; i < 4; i++) tone(4300, 4200, 0.04, 0.03, "sine", i * 0.07);
+        birdIn = 0.9;
+      }
+    }
+    stepIn -= dt;
+    if(!driving && speed !== 0 && stepIn < 0){ tone(120, 60, 0.08, 0.25, "triangle"); stepIn = 0.33; }
+    barkIn -= dt;
+    if(barkIn < 0){ if(!driving) bark(0.08); barkIn = 8 + Math.random() * 10; }
+    // Paas se guzarti gaadiyan
+    traffic.forEach(c => {
+      const far = Math.hypot(who.position.x - c.g.position.x, who.position.z - c.g.position.z);
+      c.cool = (c.cool || 0) - dt;
+      if(far < 14 && c.cool < 0){ tone(110, 65, 1.1, 0.14 * (1 - far / 14), "sawtooth"); c.cool = 2; }
+      if(far < 7 && !driving && (c.honk || 0) < t){ horn(); c.honk = t + 5; }
+    });
+  }
+  // Kutta peeche-peeche
+  const dx = who.position.x - dog.position.x, dz = who.position.z - dog.position.z, gap = Math.hypot(dx, dz);
+  if(gap > 30) dog.position.set(who.position.x + 2, 0, who.position.z);
+  else if(gap > 2.5){
+    const nx = dog.position.x + dx / gap * 8 * dt, nz = dog.position.z + dz / gap * 8 * dt;
+    dog.position.set(nx, 0, nz); dog.rotation.y = Math.atan2(dx, dz);
+    legs.forEach((l, i) => l.rotation.x = Math.sin(t * 14) * (i % 3 ? -0.6 : 0.6));
+  }
+  dog.visible = !driving;
+  tail.rotation.y = Math.sin(t * 8) * 0.5;
+  drops.forEach((d, i) => { const k = (t * 0.8 + i / 16) % 1, a = i * 2.4; d.position.set(-30 + Math.cos(a) * k * 2.2, 2.8 + Math.sin(k * Math.PI) * 1.5 - k * 2, 46 + Math.sin(a) * k * 2.2); });
+
+  people.forEach(p => {
+    if(p.walked === undefined) p.walked = p.phase;
+    const stopped = !driving && Math.hypot(p.h.position.x - player.position.x, p.h.position.z - player.position.z) < 2.5;
+    if(!stopped) p.walked += dt * 0.25;
+    const a = p.walked, dir = Math.cos(a) > 0 ? 1 : -1;
+    p.h.position.set(p.x + Math.sin(a) * 9, 0, p.z);
+    p.h.rotation.y = dir * Math.PI / 2;
+    walk(p.h, t * 0.6 + p.phase, !stopped);
+  });
+  traffic.forEach(c => {
+    if(c.x === undefined) c.x = c.start;
+    const ahead = (who.position.x - c.x) * c.dir;
+    const stop = ahead > 0 && ahead < 7 && Math.abs(who.position.z - c.z) < 2.5;
+    if(!stop){
+      c.x += c.dir * 9 * dt;
+      c.g.wheels.forEach(w => w.rotation.x += 9 * dt / 0.48);
+    }
+    if(Math.abs(c.x) > 190) c.x = -190 * c.dir;
+    c.g.position.set(c.x, 0, c.z);
+    c.g.rotation.y = c.dir * Math.PI / 2;
+  });
+
+  // Din aur raat (ek din = 4 minute)
+  hour = (hour + dt / 10) % 24;
+  const day = Math.max(0, Math.min(1, Math.sin((hour - 6) / 12 * Math.PI) * 2 + 0.2));
+  scene.background.setHex(0x0b1330).lerp(new THREE.Color(0x9fd0f0), day);
+  scene.fog.color.copy(scene.background);
+  sun.intensity = 0.1 + day; hemi.intensity = 0.3 + day * 0.5;
+  glass.emissiveIntensity = bulb.emissiveIntensity = 1 - day;
+
+  let inside = false;
+  houses.forEach(h => {
+    h.g.visible = Math.hypot(who.position.x - h.x, who.position.z - h.z) < 110;
+    const here = Math.abs(who.position.x - h.x) < 4.5 && Math.abs(who.position.z - h.z) < 4;
+    h.roof.visible = !here; inside = inside || here;
+  });
+
+  homeSign.visible = !inside;
+  const near = driving ? null : nearby();
+  const icon = driving ? "🚶" : near.car ? "🚗" : near.bed ? "😴" : near.person ? "💬" : near.pizza ? "🍕" : "";
+  carBtn.style.display = icon ? "block" : "none";
+  if(carBtn.textContent !== icon) carBtn.textContent = icon;
+  msgTime -= dt;
+  if(msgTime < 0) hud.textContent = "₹" + money + "  🕒 " + String(Math.floor(hour)).padStart(2, "0") + ":00  •  " + (inside ? "Ghar ke andar" : driving ? "Drive: " + Math.round(Math.abs(speed) * 4) + " km/h" : "Ghoomo, gaadi chalao, ghar mein jao");
+
+  carBtn.style.visibility = sleeping > 0 ? "hidden" : "visible";
+  const back = inside ? 4 : driving ? 11 : 7, height = inside ? 11 : driving ? 7 : 5;
+  eye.lerp(new THREE.Vector3(who.position.x - Math.sin(who.rotation.y) * back, height, who.position.z - Math.cos(who.rotation.y) * back), Math.min(1, dt * 5));
+  camera.position.copy(eye);
+  camera.lookAt(who.position.x, 1.5, who.position.z);
+  sun.position.set(who.position.x + 30, 50, who.position.z + 20);
+  sun.target.position.copy(who.position);
+
+  // Naksha (tumhare saath chalta hai)
+  const dot = (x, z, color, w = 4, h = 4) => { mini.fillStyle = color; mini.fillRect(60 + (x - who.position.x) * 0.8 - w / 2, 60 + (z - who.position.z) * 0.8 - h / 2, w, h); };
+  mini.fillStyle = "#3f7a3a"; mini.fillRect(0, 0, 120, 120);
+  dot(0, 0, "#2b7fb8", 320, 10);
+  [0, -90, 90].forEach(x => dot(x, 0, "#555", 6, 320));
+  [-90, -24, 24, 90].forEach(z => dot(0, z, "#555", 320, 6));
+  houses.forEach(h => dot(h.x, h.z, "#d9b77e", 7, 6));
+  dot(11, 34, "#fff", 8, 7); parked.forEach(c => dot(c.position.x, c.position.z, "#f97316"));
+  const goal = order || counter;
+  dot(Math.max(who.position.x - 70, Math.min(who.position.x + 70, goal.x)), Math.max(who.position.z - 70, Math.min(who.position.z + 70, goal.z)), "#facc15", 8, 8);
+  mini.fillStyle = "#ff2d2d"; mini.fillRect(57, 57, 6, 6);
+  renderer.render(scene, camera);
+}
+player.position.set(11, 0, 34); dog.position.set(13, 0, 34); player.rotation.y = Math.PI;
+say("Yeh tumhara ghar hai! Darwaze se bahar niklo.", 6);
+loop();
+</script>
+</body>
+</html>
