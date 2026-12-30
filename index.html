@@ -17,6 +17,9 @@ button{width:68px;height:68px;border:0;border-radius:50%;background:#0008;color:
 #fade{position:fixed;inset:0;background:#000;color:#fff;font-size:40px;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 1s}
 #horn{display:none;position:fixed;right:16px;bottom:184px}
 #mute{position:fixed;left:12px;top:74px;width:48px;height:48px;font-size:22px}
+#yatra{position:fixed;left:12px;top:130px;width:48px;height:48px;font-size:22px}
+#start{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1330e6;color:#fff;text-align:center;line-height:1.9;padding:20px}
+#play{width:auto;height:auto;padding:14px 40px;border-radius:14px;background:#d97706;font-size:22px}
 #again{display:none;position:fixed;top:45%;left:50%;transform:translateX(-50%);width:auto;height:auto;padding:14px 28px;border-radius:12px;font-size:20px;background:#d97706}
 </style>
 </head>
@@ -30,6 +33,10 @@ button{width:68px;height:68px;border:0;border-radius:50%;background:#0008;color:
 <div id="fade">💤 So rahe ho...</div>
 <button id="horn" aria-label="Horn">📢</button>
 <button id="mute" aria-label="Awaaz on ya off">🔊</button>
+<button id="yatra" aria-label="Yatra">🛕</button>
+<div id="start"><h1>🏙️ Mera Shehar</h1>
+<p>▲▼◀▶ se chalo aur gaadi chalao<br>🍕 Delivery karke paise kamao<br>🔧 Garage se ₹300 mein turbo lo<br>🛕 Kedarnath aur Badrinath ghoomo</p>
+<button id="play">▶ Khelo</button></div>
 <canvas id="mini" width="120" height="120"></canvas>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -184,7 +191,7 @@ function sign(text, x, y, z){
 const walls = ["#d9b77e", "#c4786a", "#93b2c9", "#b5cfa9", "#d8c35a"], roofs = [0x8b2c2c, 0x5a3624, 0x2f4050];
 [-36, -23, -11, 11, 23, 36].forEach((x, i) => {
   house(x, 34, walls[i % 5], roofs[i % 3], Math.PI, x === 11);
-  house(x, 14, walls[(i+2) % 5], roofs[(i+1) % 3], 0);
+  if(x !== 11) house(x, 14, walls[(i+2) % 5], roofs[(i+1) % 3], 0);
   house(x, -34, walls[(i+3) % 5], roofs[(i+2) % 3], 0);
 });
 const homeSign = sign("🏠 MERA GHAR", 11, 7.6, 34);
@@ -213,13 +220,171 @@ for(let i = 0, x = -60; x <= 60; x += 15, i++){
 [-55, 55].forEach(x => [-40, -13, 13, 40].forEach((z, i) => tower(x, z, 9 + i * 3, "#7b7f8c")));
 
 for(let x = -165; x <= 165; x += 22) [-145, 145].forEach((z, i) => {
-  if(Math.abs(Math.abs(x) - 90) < 9 || Math.abs(x) < 9) return;
+  if(Math.abs(Math.abs(x) - 90) < 9 || Math.abs(x) < 9 || (z < 0 && Math.abs(x) < 80)) return;
   tower(x, z, 14 + Math.abs(x + i * 7) % 18, x % 2 ? "#8a8f99" : "#a98467");
 });
-for(let i = 0; i < 40; i++){
-  const a = i / 40 * Math.PI * 2;
-  mesh(new THREE.ConeGeometry(30, 30 + (i * 13) % 25, 7), 0x5f7565, Math.cos(a) * 225, 12, Math.sin(a) * 225).castShadow = false;
+for(let i = 0; i < 26; i++){
+  const a = i / 26 * Math.PI * 2;
+  if(Math.sin(a) < -0.8) continue;
+  peak(Math.cos(a) * 232, Math.sin(a) * 232, 34, 36 + (i * 13) % 30, 0.66);
 }
+// Kedarnath aur Badrinath dham
+textured(box(150, 0.1, 62), texture("#e8eef2", noise, 36, 15), 0, 0.03, -157);
+textured(box(8, 0.1, 62), texture("#8d8f91", noise, 2, 15), 0, 0.12, -157);
+function peak(x, z, r, h, snow){
+  const geo = new THREE.ConeGeometry(r, h, 40, 24, true).toNonIndexed(), p = geo.attributes.position, col = [];
+  const rough = (a, y) => Math.sin(a * 5 + y * 0.21 + x) * 0.11 + Math.sin(a * 11 - y * 0.37 + z) * 0.07 + Math.sin(a * 23 + y * 0.9) * 0.03;
+  for(let i = 0; i < p.count; i++){
+    const px = p.getX(i), y = p.getY(i), pz = p.getZ(i), a = Math.atan2(px, pz), up = y / h + 0.5;
+    const k = 1 + rough(a, y) * (up < 0.98 ? 1.5 : 0);
+    p.setXYZ(i, px * k, y, pz * k);
+    const white = up > snow + rough(a * 1.7, y * 2) * 0.9;
+    const c = new THREE.Color(white ? 0xf4f8ff : up < 0.22 ? 0x4d5f45 : 0x625c58);
+    c.offsetHSL(0, 0, Math.sin(a * 31 + y * 1.7) * 0.025);
+    col.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({vertexColors:true, flatShading:true, roughness:0.95, side:THREE.DoubleSide}));
+  m.position.set(x, h / 2 - 1, z); scene.add(m);
+}
+peak(-80, -212, 34, 56, 0.55); peak(-36, -224, 46, 92, 0.42); peak(2, -238, 36, 58, 0.5);
+peak(36, -222, 42, 84, 0.4); peak(80, -210, 34, 52, 0.55);
+const kx = -35, bx = 35, tz = -158;
+// Patthar ke bade block
+const ashlar = tone => g => {
+  for(let y = 0; y < 128; y += 21) for(let x = -32 + (y / 21 % 2) * 16; x < 128; x += 32){
+    const v = tone + Math.random() * 26 - 13;
+    g.fillStyle = "rgb(" + v + "," + (v - 4) + "," + (v - 10) + ")"; g.fillRect(x, y, 31, 20);
+    g.fillStyle = "#0004"; g.fillRect(x, y + 19, 31, 2); g.fillRect(x + 30, y, 2, 21);
+  }
+  noise(g);
+};
+const stoneMat = (rx, ry, v = 132) => {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  ashlar(v)(c.getContext("2d"));
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rx, ry);
+  return new THREE.MeshStandardMaterial({map:tx, roughness:0.95});
+};
+const grey = stoneMat(3, 2), dark = stoneMat(2, 1, 100), trim = stoneMat(1, 1, 160);
+const put = (geo, mat, x, y, z, parent = scene) => { const m = shine(geo, mat, x, y, z, parent); m.castShadow = m.receiveShadow = true; return m; };
+const gold = new THREE.MeshStandardMaterial({color:0xe8b923, metalness:0.75, roughness:0.28, emissive:0x3a2a00});
+const kalash = (x, y, z, k = 1) => {
+  put(cyl(0.3 * k, 0.55 * k, 0.4 * k), gold, x, y, z);
+  put(ball(0.45 * k), gold, x, y + 0.55 * k, z);
+  put(new THREE.ConeGeometry(0.2 * k, 0.9 * k, 10), gold, x, y + 1.35 * k, z);
+};
+function extrude(points, depth, mat, x, y, z){
+  const sh = new THREE.Shape(); points.forEach(([a, b], i) => i ? sh.lineTo(a, b) : sh.moveTo(a, b));
+  const geo = new THREE.ExtrudeGeometry(sh, {depth, bevelEnabled:false});
+  return put(geo, mat, x, y, z);
+}
+
+// ---------- KEDARNATH ----------
+[[20, 0.5, 22, 0.25], [18.6, 0.5, 20.6, 0.75]].forEach(([w, h, d, y]) => put(box(w, h, d), dark, kx, y, tz));
+// Mandap aur teekona front
+put(box(12, 6, 9), grey, kx, 4, tz + 2.5);
+put(box(12.8, 0.45, 9.8), trim, kx, 7.2, tz + 2.5);
+extrude([[-6.3, 0], [6.3, 0], [0, 3.6]], 9.4, stoneMat(0.25, 0.25), kx, 7.4, tz - 2.2);
+[-1, 1].forEach(k => {
+  const r = put(box(7.4, 0.3, 9.9), dark, kx + k * 3.15, 9.35, tz + 2.5); r.rotation.z = -k * 0.52;
+});
+kalash(kx, 11.3, tz + 6.8, 0.7);
+// Khambe aur murti wale taakh
+[-5.6, -3.6, -1.9, 1.9, 3.6, 5.6].forEach(o => {
+  put(box(0.55, 5.6, 0.4), trim, kx + o, 3.8, tz + 7.15);
+  put(box(0.85, 0.3, 0.6), dark, kx + o, 6.7, tz + 7.2);
+  put(box(0.85, 0.4, 0.6), dark, kx + o, 1.2, tz + 7.2);
+});
+[-4.6, 4.6].forEach(o => {
+  mesh(box(1.1, 1.9, 0.15), 0x2b2620, kx + o, 3.6, tz + 7.05);
+  mesh(cyl(0.22, 0.34, 1.1), 0xa8a29a, kx + o, 3.3, tz + 7.2);
+  mesh(ball(0.22), 0xa8a29a, kx + o, 4.05, tz + 7.2);
+  extrude([[-0.8, 0], [0.8, 0], [0, 0.7]], 0.25, trim, kx + o, 4.65, tz + 7);
+});
+// Darwaza
+put(box(3.1, 4.4, 0.3), trim, kx, 3.2, tz + 7.1);
+mesh(box(2.2, 3.8, 0.1), 0x3b1f12, kx, 2.9, tz + 7.27);
+mesh(box(0.08, 3.8, 0.12), 0xd4a017, kx, 2.9, tz + 7.3);
+extrude([[-1.9, 0], [1.9, 0], [0, 1.4]], 0.35, dark, kx, 5.45, tz + 7);
+put(ball(0.3), gold, kx, 5.9, tz + 7.4);
+// Shikhar: upar jaate hue patla, lakdi ki chhatri aur sone ka kalash
+const spire = tz - 5.5;
+put(box(8, 8, 7.6), grey, kx, 5, spire);
+[[7.4, 9.5], [6.8, 10.5], [6.1, 11.5], [5.3, 12.5], [4.4, 13.5]].forEach(([w, y]) => {
+  put(box(w, 1, w), grey, kx, y, spire);
+  put(box(w + 0.35, 0.18, w + 0.35), dark, kx, y + 0.5, spire);
+});
+[-1.8, 1.8].forEach(o => [-1.8, 1.8].forEach(q => mesh(box(0.3, 1.3, 0.3), 0x5a3825, kx + o, 14.7, spire + q)));
+mesh(new THREE.ConeGeometry(4.2, 1.7, 4), 0x6b4a34, kx, 16.1, spire).rotation.y = Math.PI / 4;
+kalash(kx, 17, spire);
+// Nandi (baitha hua), chabutre ke aage
+const nandi = new THREE.MeshStandardMaterial({color:0x2f2d2b, roughness:0.5});
+put(box(2.2, 0.6, 3), dark, kx, 1.3, tz + 9);
+put(ball(1), nandi, kx, 2.1, tz + 9.1).scale.set(0.9, 0.75, 1.3);
+put(ball(0.5), nandi, kx, 2.8, tz + 8.6);
+put(ball(0.55), nandi, kx, 2.75, tz + 7.9).scale.set(0.9, 0.9, 1.15);
+[-0.35, 0.35].forEach(o => put(new THREE.ConeGeometry(0.12, 0.45, 8), trim, kx + o, 3.4, tz + 7.9).rotation.z = -o);
+
+// ---------- BADRINATH ----------
+[[24, 0.4, 24, 0.2], [20, 0.4, 20, 0.6], [17, 0.4, 17, 1]].forEach(([w, h, d, y]) => put(box(w, h, d), dark, bx, y, tz));
+// Rangeen Singh Dwar (rang canvas par banaye)
+function painted(){
+  const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+  const g = c.getContext("2d");
+  const fill = (color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+  const arch = (x, y, w, h, color) => { g.fillStyle = color; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + w / 2); g.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); g.lineTo(x + w, y + h); g.fill(); };
+  fill("#e9a23b", 0, 0, 512, 512);
+  [[0, "#1f4e9c", 18], [18, "#f7e3a1", 10], [28, "#b8262c", 22], [172, "#1f4e9c", 16], [188, "#f7e3a1", 10], [198, "#1d7a5f", 18], [478, "#b8262c", 34]].forEach(([y, col, h]) => fill(col, 0, y, 512, h));
+  for(let x = 6; x < 512; x += 26){ arch(x, 55, 18, 34, "#1d7a5f"); arch(x + 3, 58, 12, 30, "#fbe9b0"); }
+  [20, 82, 392, 454].forEach(x => { arch(x - 5, 95, 48, 75, "#f7e3a1"); arch(x, 101, 38, 68, "#b8262c"); arch(x + 8, 112, 22, 55, "#3a1c14"); });
+  [24, 92, 378, 446].forEach(x => { arch(x - 4, 262, 50, 170, "#1f4e9c"); arch(x, 268, 42, 162, "#f7e3a1"); arch(x + 7, 280, 28, 148, "#b8262c"); });
+  [0, 70, 142, 354, 426, 498].forEach(x => { fill("#b8262c", x, 214, 14, 264); fill("#f7e3a1", x + 4, 214, 5, 264); fill("#1d7a5f", x - 3, 214, 20, 14); });
+  arch(166, 92, 180, 390, "#1f4e9c"); arch(176, 102, 160, 380, "#f7e3a1"); arch(186, 112, 140, 370, "#b8262c");
+  arch(196, 124, 120, 358, "#1d7a5f"); arch(206, 138, 100, 344, "#f2b134"); arch(218, 214, 76, 268, "#3a1c14");
+  fill("#d4a017", 254, 252, 4, 230);
+  for(let i = 0; i <= 12; i++){ const a = Math.PI + i / 12 * Math.PI; g.fillStyle = i % 2 ? "#f7e3a1" : "#b8262c"; g.beginPath(); g.arc(256 + Math.cos(a) * 74, 214 + Math.sin(a) * 74, 7, 0, 7); g.fill(); }
+  for(let x = 8; x < 512; x += 20){ g.fillStyle = "#f7e3a1"; g.beginPath(); g.arc(x, 495, 6, 0, 7); g.fill(); }
+  return new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c), roughness:0.8});
+}
+const front = tz + 6, facade = painted();
+put(box(13, 10, 2.6), new THREE.MeshStandardMaterial({color:0xd99532}), bx, 6.2, front - 1.3);
+put(new THREE.PlaneGeometry(13, 10), facade, bx, 6.2, front + 0.02);
+[[13.8, 0.4, 11.4, 0x1f4e9c], [14.2, 0.2, 11.7, 0xf7e3a1]].forEach(([w, h, y, c]) => mesh(box(w, h, 3.4), c, bx, y, front - 1.2));
+// Upar ka mehrab aur chhoti chhatein
+const dome = new THREE.Shape(); dome.moveTo(-3, 0); dome.bezierCurveTo(-3.2, 2.2, -0.8, 2, 0, 3.6); dome.bezierCurveTo(0.8, 2, 3.2, 2.2, 3, 0);
+put(new THREE.ExtrudeGeometry(dome, {depth:1.2, bevelEnabled:false}), new THREE.MeshStandardMaterial({color:0xb8262c}), bx, 11.8, front - 1.2);
+mesh(cyl(1, 1, 0.15, 24), 0xf7e3a1, bx, 13, front + 0.05).rotation.x = Math.PI / 2;
+mesh(cyl(0.7, 0.7, 0.17, 24), 0x1f4e9c, bx, 13, front + 0.08).rotation.x = Math.PI / 2;
+kalash(bx, 15.5, front - 0.6, 0.8);
+[-5.4, 5.4].forEach(o => {
+  mesh(box(1.8, 1.3, 1.8), 0xf2b134, bx + o, 12.4, front - 1.2);
+  mesh(new THREE.ConeGeometry(1.7, 1.2, 4), 0x1d7a5f, bx + o, 13.6, front - 1.2).rotation.y = Math.PI / 4;
+  kalash(bx + o, 14.3, front - 1.2, 0.5);
+});
+// Peeche garbhgriha ki sunehri chhat
+put(box(9, 8, 8), grey, bx, 5, tz - 3);
+put(new THREE.ConeGeometry(6.6, 3, 4), gold, bx, 10.5, tz - 3).rotation.y = Math.PI / 4;
+put(box(4.2, 2.2, 4.2), new THREE.MeshStandardMaterial({color:0xf2b134}), bx, 12.6, tz - 3);
+put(new THREE.ConeGeometry(3.8, 2.4, 4), gold, bx, 14.9, tz - 3).rotation.y = Math.PI / 4;
+kalash(bx, 16.3, tz - 3);
+// Seedhiyan aur ghanti
+for(let i = 0; i < 3; i++) put(box(5, 0.35, 1), trim, bx, 1 - i * 0.35, front + 2.5 + i);
+put(ball(0.4), gold, bx, 5.2, front + 0.5);
+const dhams = [{x:kx, z:tz + 12, naam:"🔱 Kedarnath", jai:"Har Har Mahadev!", awaaz:"हर हर महादेव"},
+               {x:bx, z:tz + 12, naam:"🛕 Badrinath", jai:"Jai Badri Vishal!", awaaz:"जय बद्री विशाल"}];
+solids.push({x:kx, z:tz, w:9, d:10}, {x:bx, z:tz, w:10, d:9});
+sign("KEDARNATH", kx, 17.5, tz);
+sign("BADRINATH", bx, 17.5, tz);
+// Diye
+[kx, bx].forEach(x => [-6, -4, 4, 6].forEach(o => { mesh(cyl(0.12, 0.18, 1.4), 0x8a6d1f, x + o, 0.9, tz + 12); shine(ball(0.18), new THREE.MeshBasicMaterial({color:0xffb32b}), x + o, 1.75, tz + 12); }));
+// Rang-birange jhande
+for(let x = -12; x <= 12; x += 2){
+  mesh(box(1, 0.7, 0.05), [0x2563eb, 0xffffff, 0xdc2626, 0x16a34a, 0xfacc15][(x + 12) / 2 % 5], x, 6, -137);
+}
+mesh(box(26, 0.08, 0.08), 0x333333, 0, 6.4, -137);
+[-13, 13].forEach(x => mesh(cyl(0.15, 0.15, 6.5), 0x6f4523, x, 3.25, -137));
+
 // Park aur fountain
 textured(box(30, 0.1, 16), texture("#6fae45", noise, 8, 4), -30, 0.04, 75 - 29);
 mesh(cyl(3, 3.2, 0.8, 24), 0x9ca3af, -30, 0.4, 46);
@@ -303,15 +468,26 @@ let myCar = parked[0];
 
 const player = human(0x2563eb, 0x1f2937);
 // Pizza dukaan
-mesh(box(6, 3.5, 5), 0xdc2626, -16, 1.75, 46);
-mesh(box(6.6, 0.5, 5.6), 0xfacc15, -16, 3.7, 46);
-solids.push({x:-16, z:46, w:3, d:2.5});
-sign("🍕 PIZZA", -16, 5, 46);
-const counter = {x:-16, z:42};
+mesh(box(6, 3.5, 5), 0xdc2626, 11, 1.75, 14);
+mesh(box(6.6, 0.5, 5.6), 0xfacc15, 11, 3.7, 14);
+solids.push({x:11, z:14, w:3, d:2.5});
+sign("🍕 PIZZA", 11, 5, 14);
+const counter = {x:11, z:18.5};
 const marker = mesh(cyl(1.2, 1.2, 0.2, 24), 0xfacc15, counter.x, 0.2, counter.z);
 const beam = mesh(cyl(0.25, 0.25, 25, 8), 0xfacc15, counter.x, 12, counter.z);
 let order = null, money = 0;
+try { money = Number(localStorage.getItem("shehar-paise")) || 0; } catch(e){}
 function setTarget(q){ marker.position.set(q.x, 0.2, q.z); beam.position.set(q.x, 12, q.z); }
+// Garage
+mesh(box(5, 3, 4), 0x2563eb, 31, 1.5, 46);
+mesh(box(3.6, 2.2, 0.2), 0x1f2937, 31, 1.1, 43.95);
+solids.push({x:31, z:46, w:2.5, d:2});
+sign("🔧 GARAGE", 31, 4.4, 46);
+const garage = {x:31, z:29.5};
+mesh(cyl(1.2, 1.2, 0.2, 24), 0x38bdf8, garage.x, 0.15, garage.z);
+sign("🔧 TURBO ₹300", garage.x, 3.6, garage.z);
+let turbo = false, orderTime = 0;
+try { turbo = localStorage.getItem("shehar-turbo") === "1"; } catch(e){}
 // Pet kutta
 const dog = new THREE.Group();
 mesh(box(0.5, 0.45, 1), 0xc2813a, 0, 0.55, 0, dog);
@@ -380,6 +556,24 @@ window.speechSynthesis?.getVoices();
 addEventListener("pointerdown", initSound);
 addEventListener("keydown", initSound);
 document.getElementById("horn").onclick = horn;
+document.getElementById("play").onclick = () => {
+  initSound();
+  document.getElementById("start").style.display = "none";
+  say("Yeh tumhara ghar hai! Saamne pizza dukaan hai.", 6);
+};
+let trip = 0;
+document.getElementById("yatra").onclick = () => {
+  if(sleeping > 0) return;
+  if(driving) action();
+  if(driving) return;
+  trip = (trip + 1) % 3;
+  const d = dhams[trip - 1];
+  player.position.set(d ? d.x : 11, 0, d ? d.z + 5 : 34);
+  player.rotation.set(0, Math.PI, 0);
+  dog.position.set(player.position.x + 2, 0, player.position.z);
+  eye.set(player.position.x, 7, player.position.z + 10);
+  say(d ? d.naam + " pahunch gaye 🙏" : "🏠 Ghar wapas aa gaye");
+};
 document.getElementById("mute").onclick = e => {
   muted = !muted; initSound();
   if(out) out.gain.value = muted ? 0 : 0.6;
@@ -407,11 +601,24 @@ function action(){
     const bed = beds[0];
     p.set(bed.x, 1, bed.z + 1); player.rotation.set(-Math.PI / 2, 0, 0); walk(player, 0, false);
   }
+  else if(near.garage){
+    if(money < 300) say("Turbo ke liye ₹300 chahiye. Abhi ₹" + money + " hain.");
+    else {
+      money -= 300; turbo = true;
+      try { localStorage.setItem("shehar-paise", money); localStorage.setItem("shehar-turbo", "1"); } catch(e){}
+      say("🚀 Turbo lag gaya! Ab gaadi tez chalegi.");
+    }
+  }
+  else if(near.dham){
+    [0, 0.45, 0.9].forEach(d => { tone(880, 870, 1.2, 0.25, "sine", d); tone(2217, 2200, 0.8, 0.08, "sine", d); });
+    say("🔔 " + near.dham.jai);
+    speak(near.dham.awaaz, near.dham.jai, 1);
+  }
   else if(near.pizza){
     order = houses[Math.floor(Math.random() * houses.length)];
     const front = order.g.rotation.y ? -5.5 : 5.5;
     order = {x:order.x, z:order.z + front};
-    setTarget(order); tone(660, 660, 0.12, 0.2); say("🍕 Order mila! Peeli roshni wale ghar pahunchao.");
+    setTarget(order); orderTime = t; tone(660, 660, 0.12, 0.2); say("🍕 Order mila! 40 second mein pahunchao to ₹50 extra.");
   }
   else if(near.person){
     const [shown, spoken] = lines[Math.floor(Math.random() * lines.length)];
@@ -421,7 +628,7 @@ function action(){
 }
 function nearby(){
   const p = player.position, close = (q, d) => Math.hypot(q.x - p.x, q.z - p.z) < d;
-  return {car:parked.find(c => close(c.position, 3.8)), bed:beds.some(b => close(b, 3)), person:people.some(n => close(n.h.position, 2.5)), pizza:!order && close(counter, 3.5)};
+  return {car:parked.find(c => close(c.position, 3.8)), bed:beds.some(b => close(b, 3)), person:people.some(n => close(n.h.position, 2.5)), pizza:!order && close(counter, 3.5), dham:dhams.find(d => close(d, 6)), garage:!turbo && close(garage, 2.5)};
 }
 carBtn.onclick = action;
 
@@ -445,6 +652,12 @@ addEventListener("keydown", e => {
 });
 addEventListener("keyup", e => { const k = map[e.key.toLowerCase()]; if(k) press[k] = false; });
 
+const flakes = [...Array(220)].map(() => ({x:Math.random() * 40 - 20, y:Math.random() * 18, z:Math.random() * 40 - 20}));
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(660), 3));
+const snowfall = new THREE.Points(snowGeo, new THREE.PointsMaterial({color:0xffffff, size:0.18}));
+snowfall.frustumCulled = false;
+scene.add(snowfall);
 const clock = new THREE.Clock(), eye = new THREE.Vector3(6, 6, 40), wp = water.geometry.attributes.position;
 function loop(){
   requestAnimationFrame(loop);
@@ -458,7 +671,7 @@ function loop(){
     const turn = (press.left ? 1 : 0) - (press.right ? 1 : 0);
     const gas = sleeping > 0 ? 0 : (press.up ? 1 : 0) - (press.down ? 1 : 0);
     if(driving){
-      speed += (gas * 22 - speed) * Math.min(1, dt * 1.8);
+      speed += (gas * (turbo ? 34 : 22) - speed) * Math.min(1, dt * 1.8);
       who.rotation.y += turn * 1.8 * dt * Math.max(-1, Math.min(1, speed / 6));
       who.wheels.forEach(w => w.rotation.x += speed * dt / 0.48);
     } else {
@@ -482,7 +695,7 @@ function loop(){
     }
   }
   if(order && Math.hypot(who.position.x - order.x, who.position.z - order.z) < 3.5){
-    order = null; money += 100; [784, 988, 1319].forEach((f, i) => tone(f, f, 0.2, 0.2, "sine", i * 0.12)); setTarget(counter); say("✅ Delivery ho gayi! ₹100 mile. Total ₹" + money);
+    const fast = t - orderTime < 40, pay = fast ? 150 : 100; order = null; money += pay; try { localStorage.setItem("shehar-paise", money); } catch(e){} [784, 988, 1319].forEach((f, i) => tone(f, f, 0.2, 0.2, "sine", i * 0.12)); setTarget(counter); say((fast ? "⚡ Jaldi delivery! ₹" : "✅ Delivery ho gayi! ₹") + pay + " mile. Total ₹" + money);
   }
   beam.visible = marker.visible = true;
   document.getElementById("horn").style.display = driving ? "block" : "none";
@@ -513,6 +726,15 @@ function loop(){
       if(far < 14 && c.cool < 0){ tone(110, 65, 1.1, 0.14 * (1 - far / 14), "sawtooth"); c.cool = 2; }
       if(far < 7 && !driving && (c.honk || 0) < t){ horn(); c.honk = t + 5; }
     });
+  }
+  snowfall.visible = who.position.z < -120;
+  if(snowfall.visible){
+    const a = snowGeo.attributes.position;
+    flakes.forEach((f, i) => {
+      f.y -= dt * 2.5; if(f.y < 0) f.y = 18;
+      a.setXYZ(i, who.position.x + f.x + Math.sin(t + i) * 0.4, f.y, who.position.z + f.z);
+    });
+    a.needsUpdate = true;
   }
   // Kutta peeche-peeche
   const dx = who.position.x - dog.position.x, dz = who.position.z - dog.position.z, gap = Math.hypot(dx, dz);
@@ -565,17 +787,18 @@ function loop(){
 
   homeSign.visible = !inside;
   const near = driving ? null : nearby();
-  const icon = driving ? "🚶" : near.car ? "🚗" : near.bed ? "😴" : near.person ? "💬" : near.pizza ? "🍕" : "";
+  const icon = driving ? "🚶" : near.car ? "🚗" : near.bed ? "😴" : near.person ? "💬" : near.pizza ? "🍕" : near.dham ? "🔔" : near.garage ? "🔧" : "";
   carBtn.style.display = icon ? "block" : "none";
   if(carBtn.textContent !== icon) carBtn.textContent = icon;
   msgTime -= dt;
   if(msgTime < 0) hud.textContent = "₹" + money + "  🕒 " + String(Math.floor(hour)).padStart(2, "0") + ":00  •  " + (inside ? "Ghar ke andar" : driving ? "Drive: " + Math.round(Math.abs(speed) * 4) + " km/h" : "Ghoomo, gaadi chalao, ghar mein jao");
 
   carBtn.style.visibility = sleeping > 0 ? "hidden" : "visible";
-  const back = inside ? 4 : driving ? 11 : 7, height = inside ? 11 : driving ? 7 : 5;
+  const holy = who.position.z < -125;
+  const back = inside ? 4 : holy ? 15 : driving ? 11 : 7, height = inside ? 11 : holy ? 8 : driving ? 7 : 5;
   eye.lerp(new THREE.Vector3(who.position.x - Math.sin(who.rotation.y) * back, height, who.position.z - Math.cos(who.rotation.y) * back), Math.min(1, dt * 5));
   camera.position.copy(eye);
-  camera.lookAt(who.position.x, 1.5, who.position.z);
+  camera.lookAt(who.position.x, holy ? 7 : 1.5, who.position.z);
   sun.position.set(who.position.x + 30, 50, who.position.z + 20);
   sun.target.position.copy(who.position);
 
@@ -586,6 +809,7 @@ function loop(){
   [0, -90, 90].forEach(x => dot(x, 0, "#555", 6, 320));
   [-90, -24, 24, 90].forEach(z => dot(0, z, "#555", 320, 6));
   houses.forEach(h => dot(h.x, h.z, "#d9b77e", 7, 6));
+  dot(-35, -158, "#e11d48", 12, 12); dot(35, -158, "#f59e0b", 12, 12);
   dot(11, 34, "#fff", 8, 7); parked.forEach(c => dot(c.position.x, c.position.z, "#f97316"));
   const goal = order || counter;
   dot(Math.max(who.position.x - 70, Math.min(who.position.x + 70, goal.x)), Math.max(who.position.z - 70, Math.min(who.position.z + 70, goal.z)), "#facc15", 8, 8);
