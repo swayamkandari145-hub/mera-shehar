@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Mera Shehar</title>
-<meta name="claude:search" content="A 3D open world city life game in Hinglish. The player has their own house, walks into other homes, delivers pizza, has a pet dog, hears cars, birds and voices, drives cars, talks to people, sleeps, and sees day turn to night. A small cartoon-style take on open city games.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b1330">
+<meta name="claude:search" content="A 3D open world city life game in Hinglish. The player has their own house, walks into other homes, flies a helicopter, visits temples in Uttarakhand and Ayodhya, delivers pizza, has a pet dog, hears cars, birds and voices, drives cars, talks to people, sleeps, and sees day turn to night. A small cartoon-style take on open city games.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#87c5e8;font:16px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}
@@ -20,6 +23,10 @@ button{width:68px;height:68px;border:0;border-radius:50%;background:#0008;color:
 #yatra{position:fixed;left:12px;top:130px;width:48px;height:48px;font-size:22px}
 #start{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1330e6;color:#fff;text-align:center;line-height:1.9;padding:20px}
 #play{width:auto;height:auto;padding:14px 40px;border-radius:14px;background:#d97706;font-size:22px}
+#lift{display:none;position:fixed;left:16px;bottom:106px;gap:10px}
+#menu{display:none;position:fixed;inset:0;z-index:4;background:#0b1330ee;overflow:auto;padding:20px}
+#menu button{display:block;width:100%;max-width:340px;height:auto;margin:8px auto;padding:12px;border-radius:12px;font-size:17px;background:#1e3a8a}
+#back{display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);width:auto;height:auto;padding:14px 28px;border-radius:14px;font-size:18px;background:#b45309}
 #again{display:none;position:fixed;top:45%;left:50%;transform:translateX(-50%);width:auto;height:auto;padding:14px 28px;border-radius:12px;font-size:20px;background:#d97706}
 </style>
 </head>
@@ -31,11 +38,15 @@ button{width:68px;height:68px;border:0;border-radius:50%;background:#0008;color:
 </div>
 <button id="car">🚗</button>
 <div id="fade">💤 So rahe ho...</div>
+<div id="lift"><button data-k="rise" aria-label="Upar udo">⏫</button><button data-k="sink" aria-label="Neeche aao">⏬</button></div>
+<div id="menu"></div>
+<button id="back">🙏 Bahar aao</button>
 <button id="horn" aria-label="Horn">📢</button>
 <button id="mute" aria-label="Awaaz on ya off">🔊</button>
 <button id="yatra" aria-label="Yatra">🛕</button>
 <div id="start"><h1>🏙️ Mera Shehar</h1>
-<p>▲▼◀▶ se chalo aur gaadi chalao<br>🍕 Delivery karke paise kamao<br>🔧 Garage se ₹300 mein turbo lo<br>🛕 Kedarnath aur Badrinath ghoomo</p>
+<div style="color:#facc15;font-weight:bold">Presented by<br>Swayam Singh Kandari</div>
+<p>▲▼◀▶ se chalo aur gaadi chalao<br>🍕 Delivery karke paise kamao<br>🔧 Garage se ₹300 mein turbo lo<br>🚁 Helicopter udao<br>🏔️ Poora Uttarakhand ghoomo<br>🚠 Auli mein trolley mein baitho<br>🙏 Char Dham darshan karke ₹500 pao<br>🛕 Kedarnath, Badrinath aur Ram Mandir ghoomo</p>
 <button id="play">▶ Khelo</button></div>
 <canvas id="mini" width="120" height="120"></canvas>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -220,12 +231,12 @@ for(let i = 0, x = -60; x <= 60; x += 15, i++){
 [-55, 55].forEach(x => [-40, -13, 13, 40].forEach((z, i) => tower(x, z, 9 + i * 3, "#7b7f8c")));
 
 for(let x = -165; x <= 165; x += 22) [-145, 145].forEach((z, i) => {
-  if(Math.abs(Math.abs(x) - 90) < 9 || Math.abs(x) < 9 || (z < 0 && Math.abs(x) < 80)) return;
+  if(Math.abs(Math.abs(x) - 90) < 9 || Math.abs(x) < 9 || Math.abs(x) < 80) return;
   tower(x, z, 14 + Math.abs(x + i * 7) % 18, x % 2 ? "#8a8f99" : "#a98467");
 });
 for(let i = 0; i < 26; i++){
   const a = i / 26 * Math.PI * 2;
-  if(Math.sin(a) < -0.8) continue;
+  if(Math.sin(a) < -0.5) continue;
   peak(Math.cos(a) * 232, Math.sin(a) * 232, 34, 36 + (i * 13) % 30, 0.66);
 }
 // Kedarnath aur Badrinath dham
@@ -248,8 +259,8 @@ function peak(x, z, r, h, snow){
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({vertexColors:true, flatShading:true, roughness:0.95, side:THREE.DoubleSide}));
   m.position.set(x, h / 2 - 1, z); scene.add(m);
 }
-peak(-80, -212, 34, 56, 0.55); peak(-36, -224, 46, 92, 0.42); peak(2, -238, 36, 58, 0.5);
-peak(36, -222, 42, 84, 0.4); peak(80, -210, 34, 52, 0.55);
+[[-150,-470,60,110],[-80,-490,70,150],[0,-500,75,130],[80,-485,70,165],[150,-468,60,105]].forEach(([x, z, r, h]) => peak(x, z, r, h, 0.45));
+[-1, 1].forEach(k => [-215, -290, -365, -430].forEach((z, i) => peak(k * 185, z, 48, 55 + i * 16, 0.6)));
 const kx = -35, bx = 35, tz = -158;
 // Patthar ke bade block
 const ashlar = tone => g => {
@@ -376,6 +387,221 @@ const dhams = [{x:kx, z:tz + 12, naam:"🔱 Kedarnath", jai:"Har Har Mahadev!", 
 solids.push({x:kx, z:tz, w:9, d:10}, {x:bx, z:tz, w:10, d:9});
 sign("KEDARNATH", kx, 17.5, tz);
 sign("BADRINATH", bx, 17.5, tz);
+// ---------- RAM MANDIR (Ayodhya) ----------
+const rx = 40, rz = 152;
+const pink = new THREE.MeshStandardMaterial({map:texture("#d9a08b", bricks, 3, 2), roughness:0.85});
+const cream = new THREE.MeshStandardMaterial({color:0xf0cdb6, roughness:0.8});
+textured(box(70, 0.1, 44), texture("#e3d5c3", noise, 18, 11), rx, 0.04, rz + 6);
+[[30, 0.6, 24, 0.3], [27, 0.6, 21, 0.9], [24, 0.6, 18, 1.5]].forEach(([w, h, d, y]) => put(box(w, h, d), pink, rx, y, rz));
+function shikhar(x, y, z, r, h){
+  const pts = [[1, 0], [0.95, 0.18], [0.82, 0.4], [0.62, 0.62], [0.38, 0.82], [0.16, 0.95], [0, 1]].map(([a, b]) => new THREE.Vector2(a * r, b * h));
+  put(new THREE.LatheGeometry(pts, 16), pink, x, y, z);
+  for(let i = 1; i < 6; i++) put(cyl(r * (1.03 - i * i * 0.026), r * (1.03 - i * i * 0.026), 0.18, 16), cream, x, y + h * i * 0.13, z);
+  put(cyl(r * 0.28, r * 0.28, 0.4, 16), cream, x, y + h, z);
+  kalash(x, y + h + 0.35, z, r * 0.28);
+  mesh(cyl(0.05, 0.05, 2), 0x6b4423, x, y + h + 2.4, z);
+  mesh(box(1.3, 0.7, 0.05), 0xff7a00, x + 0.68, y + h + 3, z);
+}
+// Peeche mukhya shikhar, aage mandap
+put(box(9, 6, 7), pink, rx, 4.8, rz - 4); shikhar(rx, 7.8, rz - 4, 4.3, 10);
+put(box(10, 4.6, 6), pink, rx, 4.1, rz + 1); shikhar(rx, 6.4, rz + 1, 3.3, 5.5);
+shikhar(rx, 6, rz + 5.6, 2.3, 3.6);
+[-7.5, 7.5].forEach(o => { put(box(4.5, 4, 5), pink, rx + o, 3.8, rz + 1); shikhar(rx + o, 5.8, rz + 1, 2.3, 3.8); });
+// Khambe aur mehrab wala pravesh dwar
+[-5, -3, -1.5, 1.5, 3, 5].forEach(o => {
+  put(cyl(0.3, 0.36, 4, 10), cream, rx + o, 3.8, rz + 7);
+  put(box(0.9, 0.3, 0.9), pink, rx + o, 5.9, rz + 7);
+});
+put(box(11.4, 0.7, 2), cream, rx, 6.3, rz + 6.6);
+mesh(box(2.2, 3.4, 0.2), 0x7c2d12, rx, 3.5, rz + 4.15);
+mesh(box(2.6, 0.3, 0.3), 0xe8b923, rx, 5.3, rz + 4.2);
+for(let i = 0; i < 5; i++) put(box(6, 0.36, 0.8), cream, rx, 1.62 - i * 0.36, rz + 9.4 + i * 0.8);
+solids.push({x:rx, z:rz, w:15, d:12});
+sign("RAM MANDIR", rx, 24, rz - 4);
+dhams.push({x:rx, z:rz + 16, naam:"🚩 Ram Mandir, Ayodhya", jai:"Jai Shri Ram!", awaaz:"जय श्री राम"});
+
+// ---------- UTTARAKHAND ----------
+// Swagat dwar
+[-7, 7].forEach(x => { put(box(1.6, 9, 1.6), pink, x, 4.5, -106); kalash(x, 9.2, -106, 0.8); solids.push({x, z:-106, w:0.8, d:0.8}); });
+put(box(16, 1, 1.8), cream, 0, 9, -106);
+sign("UTTARAKHAND", 0, 10.6, -106);
+sign("Devbhoomi mein swagat hai", 0, 7.7, -105);
+// Maa Ganga, jhula pul aur Har Ki Pauri
+const ganga = shine(new THREE.PlaneGeometry(150, 8), new THREE.MeshStandardMaterial({color:0x35b6b0, roughness:0.1, metalness:0.35}), 0, 0.09, -118);
+ganga.rotation.x = -Math.PI / 2;
+flat(7, 9, 0x8a6a45, 0, 0.16, -118);
+[-3.6, 3.6].forEach(o => {
+  [-123, -113].forEach(z => mesh(box(0.5, 7, 0.5), 0xd97706, o, 3.5, z));
+  mesh(box(0.15, 0.15, 10), 0xd97706, o, 1.2, -118);
+  for(let i = -4; i <= 4; i++){ const top = 2.2 + i * i * 0.3; mesh(box(0.07, top - 1.2, 0.07), 0x9ca3af, o, (top + 1.2) / 2, -118 + i * 1.1); }
+});
+for(let i = 0; i < 3; i++) put(box(22, 0.3, 1), cream, 24, 0.75 - i * 0.3, -124 + i);
+put(box(3, 9, 3), cream, 30, 4.5, -126);
+mesh(new THREE.ConeGeometry(2.6, 2.6, 4), 0xb8262c, 30, 10.3, -126).rotation.y = Math.PI / 4;
+mesh(cyl(0.9, 0.9, 0.1, 20), 0xffffff, 30, 7.4, -124.45).rotation.x = Math.PI / 2;
+solids.push({x:30, z:-126, w:1.5, d:1.5});
+sign("Har Ki Pauri", 22, 4.5, -125);
+const diyas = [...Array(14)].map(() => shine(ball(0.16), new THREE.MeshBasicMaterial({color:0xffa726}), 0, 0.3, -118));
+// Devdar ke ped
+for(let i = 0; i < 90; i++){
+  const side = i % 2 ? 1 : -1, x = side * (52 + Math.random() * 30), z = -128 - Math.random() * 56;
+  mesh(cyl(0.3, 0.45, 2), 0x5b3a1e, x, 1, z);
+  [[2.2, 3.4, 3], [1.7, 3, 4.8], [1.1, 2.4, 6.5]].forEach(([r, h, y]) => mesh(new THREE.ConeGeometry(r, h, 8), 0x14532d, x, y, z));
+  solids.push({x, z, w:0.45, d:0.45});
+}
+
+// ================= BADA UTTARAKHAND =================
+const uk = new THREE.Group(); scene.add(uk);
+textured(box(400, 0.1, 300), texture("#4f8a45", noise, 100, 75), 0, -0.1, -345, uk);
+textured(box(8, 0.1, 250), texture("#3b3f45", noise, 2, 62), 0, 0.08, -313, uk);
+[-230, -300, -370].forEach(z => textured(box(120, 0.1, 5), texture("#8d7b60", noise, 30, 1), 0, 0.06, z + 30, uk));
+function place(naam, info, x, z, ax, az, awaaz){
+  dhams.push({x:ax, z:az - 5, naam, jai:info, awaaz, ghoomne:true});
+  sign(naam, x, 15, z);
+}
+const water2 = new THREE.MeshStandardMaterial({color:0x1f8fb5, roughness:0.08, metalness:0.4});
+function lake(x, z, rx2, rz2){
+  const m = shine(new THREE.CircleGeometry(1, 40), water2, x, 0.1, z, uk); m.rotation.x = -Math.PI / 2; m.scale.set(rx2, rz2, 1);
+  for(let dx = -rx2 + 3; dx < rx2; dx += 5){ const half = rz2 * Math.sqrt(1 - (dx / rx2) ** 2) - 2.5; if(half > 0) solids.push({x:x + dx, z, w:2.5, d:half}); }
+}
+function forest(x, z, w, d, n){
+  const trunk = new THREE.InstancedMesh(cyl(0.3, 0.45, 2, 7), new THREE.MeshStandardMaterial({color:0x5b3a1e}), n);
+  const leaf = new THREE.InstancedMesh(new THREE.ConeGeometry(2, 6, 8), new THREE.MeshStandardMaterial({color:0x1b5e32, roughness:0.9}), n);
+  const o = new THREE.Object3D();
+  for(let i = 0; i < n; i++){
+    const tx = x + (Math.random() - 0.5) * w, tz2 = z + (Math.random() - 0.5) * d, k = 0.7 + Math.random() * 0.7;
+    o.scale.set(k, k, k); o.position.set(tx, k, tz2); o.updateMatrix(); trunk.setMatrixAt(i, o.matrix);
+    o.position.y = 4.6 * k; o.updateMatrix(); leaf.setMatrixAt(i, o.matrix);
+    solids.push({x:tx, z:tz2, w:0.4, d:0.4});
+  }
+  trunk.frustumCulled = leaf.frustumCulled = false; leaf.castShadow = true; uk.add(trunk, leaf);
+}
+// 1. Nainital
+lake(-55, -235, 30, 20);
+const boats = [0, 1, 2, 3].map(i => {
+  const b = new THREE.Group(); uk.add(b);
+  mesh(box(1.4, 0.5, 3.4), [0xdc2626, 0xfacc15, 0x2563eb, 0xffffff][i], 0, 0.45, 0, b);
+  mesh(cyl(0.3, 0.3, 0.9), 0xf97316, 0, 1.1, 0, b); mesh(ball(0.28), 0xe0ac80, 0, 1.75, 0, b);
+  return b;
+});
+forest(-105, -235, 26, 50, 45);
+place("Nainital", "Naini Jheel mein rang-birangi naav dekho.", -55, -235, -55, -207, "नैनीताल में आपका स्वागत है");
+// 2. Phoolon ki Ghati
+function joined(list){
+  const pos = [], nor = [];
+  list.forEach(g => { const n = g.index ? g.toNonIndexed() : g; pos.push(...n.attributes.position.array); nor.push(...n.attributes.normal.array); });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  return out;
+}
+const bloom = joined([0, 1, 2, 3, 4, 5].map(k => { const g = new THREE.SphereGeometry(0.22, 7, 5); g.scale(1.25, 0.3, 0.7); g.translate(0.27, 0, 0); g.rotateZ(0.22); g.rotateY(k * Math.PI / 3); return g; }));
+const stem = joined([cyl(0.035, 0.05, 0.9, 5), (() => { const g = new THREE.SphereGeometry(0.18, 6, 4); g.scale(1.3, 0.25, 0.55); g.translate(0.2, -0.12, 0); return g; })()]);
+const flowerColors = [0xec4899, 0xfacc15, 0x8b5cf6, 0xffffff, 0xf97316, 0x3b82f6], o3 = new THREE.Object3D();
+const stems = new THREE.InstancedMesh(stem, new THREE.MeshStandardMaterial({color:0x2f7d32}), 540);
+const hearts = new THREE.InstancedMesh(ball(0.11), new THREE.MeshStandardMaterial({color:0xf59e0b}), 540);
+let n3 = 0;
+flowerColors.forEach(color => {
+  const f = new THREE.InstancedMesh(bloom, new THREE.MeshStandardMaterial({color, roughness:0.6, side:THREE.DoubleSide}), 90);
+  const cx = 25 + Math.random() * 60, cz = -255 + Math.random() * 38;
+  for(let i = 0; i < 90; i++){
+    const x = i < 45 ? Math.max(18, Math.min(96, cx + (Math.random() - 0.5) * 16)) : 20 + Math.random() * 75;
+    const z = i < 45 ? cz + (Math.random() - 0.5) * 14 : -260 + Math.random() * 50, h = 0.6 + Math.random() * 0.7;
+    o3.rotation.set(0.25 * Math.random(), Math.random() * 6, 0); o3.scale.set(1, 1, 1);
+    o3.position.set(x, h, z); o3.updateMatrix(); f.setMatrixAt(i, o3.matrix);
+    o3.position.y = h + 0.04; o3.updateMatrix(); hearts.setMatrixAt(n3, o3.matrix);
+    o3.rotation.set(0, Math.random() * 6, 0); o3.scale.set(1, h / 0.9, 1); o3.position.y = h / 2; o3.updateMatrix(); stems.setMatrixAt(n3++, o3.matrix);
+  }
+  f.frustumCulled = false; uk.add(f);
+});
+stems.frustumCulled = hearts.frustumCulled = false; uk.add(stems, hearts);
+const butterflies = [...Array(14)].map((_, i) => {
+  const b = new THREE.Group(), m = new THREE.MeshBasicMaterial({color:flowerColors[(i + 1) % 6], side:THREE.DoubleSide});
+  b.wings = [-1, 1].map(k => { const p = new THREE.Group(); const w = new THREE.Mesh(new THREE.CircleGeometry(0.28, 10), m); w.rotation.x = -Math.PI / 2; w.position.x = k * 0.27; p.add(w); b.add(p); return p; });
+  uk.add(b); return b;
+});
+place("Phoolon ki Ghati", "Hazaron rang ke phool, Uttarakhand ki shaan.", 55, -240, 55, -210, "फूलों की घाटी");
+// 3. Jim Corbett
+function animal(color, size, x, z, range, stripes, trunk){
+  const g = new THREE.Group(); uk.add(g); g.scale.set(size, size, size);
+  mesh(box(1, 0.9, 2), color, 0, 1.2, 0, g);
+  mesh(box(0.75, 0.75, 0.75), color, 0, 1.75, 1.2, g);
+  g.legs = [[-0.35, 0.75], [0.35, 0.75], [-0.35, -0.75], [0.35, -0.75]].map(([a, b]) => mesh(box(0.25, 0.85, 0.25), color, a, 0.42, b, g));
+  [-0.25, 0.25].forEach(a => mesh(box(0.18, 0.25, 0.1), color, a, 2.2, 1.2, g));
+  if(stripes) [-0.6, -0.15, 0.3, 0.75].forEach(b => mesh(box(1.03, 0.93, 0.14), 0x1c1917, 0, 1.2, b, g));
+  if(trunk) mesh(cyl(0.16, 0.1, 1.5), color, 0, 1.15, 1.75, g);
+  return {g, x, z, range};
+}
+const animals = [animal(0xf08a24, 1.1, -55, -290, 22, true), animal(0xf08a24, 0.9, -70, -318, 16, true),
+  animal(0x6b7280, 2, -45, -312, 18, false, true), animal(0x6b7280, 1.4, -75, -283, 12, false, true),
+  animal(0xb7793f, 0.8, -40, -280, 14), animal(0xb7793f, 0.75, -35, -326, 12)];
+forest(-105, -300, 34, 60, 70); forest(-55, -340, 70, 10, 30);
+place("Jim Corbett", "Jungle safari: baagh, haathi aur hiran.", -55, -300, -55, -268, "जिम कॉर्बेट");
+// 4. Mussoorie
+[[0, 30, -292], [3, 44, -305], [6, 58, -318]].forEach(([h, , z], row) => {
+  if(h) textured(box(56, h, 12), texture("#7a6a55", bricks, 14, 1), 55, h / 2, z, uk);
+  for(let i = 0; i < 6; i++){
+    const x = 32 + i * 9.4, c = [0xfbbf24, 0xf87171, 0x60a5fa, 0x4ade80, 0xf9a8d4, 0xffffff][(i + row) % 6];
+    mesh(box(6, 4, 6), c, x, h + 2, z, uk);
+    mesh(new THREE.ConeGeometry(4.6, 2.4, 4), 0xb91c1c, x, h + 5.2, z, uk).rotation.y = Math.PI / 4;
+    shine(box(1.6, 1.3, 0.1), glass, x, h + 2.4, z + 3.05, uk);
+  }
+  solids.push({x:55, z, w:28, d:6});
+});
+place("Mussoorie", "Pahadon ki Rani: rang-birange ghar.", 55, -300, 55, -272, "मसूरी, पहाड़ों की रानी");
+// 5. Tehri
+lake(-55, -385, 34, 18);
+textured(box(74, 9, 5), texture("#a8a29e", bricks, 16, 2), -55, 4.5, -362, uk);
+for(let x = -88; x <= -22; x += 6) mesh(box(1.2, 1.6, 5.4), 0x57534e, x, 9.8, -362, uk);
+solids.push({x:-55, z:-362, w:37, d:2.5});
+place("Tehri Dam", "Bharat ke sabse unche baandhon mein se ek.", -55, -362, -55, -346, "टिहरी बांध");
+// 6. Auli
+textured(box(80, 0.1, 62), texture("#eef4fa", noise, 20, 15), 60, 0.05, -388, uk);
+peak(78, -420, 24, 42, 0.15); peak(40, -428, 20, 30, 0.2);
+const ropePts = [[28, 3.4, -362], [60, 16, -395], [105, 30, -420], [135, 42, -370], [130, 50, -300], [105, 56, -240]].map(p => new THREE.Vector3(...p));
+ropePts.forEach(p => {
+  mesh(cyl(0.25, 0.4, p.y + 0.6), 0x64748b, p.x - 2.6, (p.y + 0.6) / 2, p.z, uk);
+  mesh(box(3, 0.3, 0.3), 0x64748b, p.x - 1.2, p.y + 0.5, p.z, uk);
+  solids.push({x:p.x - 2.6, z:p.z, w:0.45, d:0.45});
+});
+[0, 5].forEach(o => uk.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ropePts.map(p => new THREE.Vector3(p.x + o, p.y, p.z))), new THREE.LineBasicMaterial({color:0x111111}))));
+const cabins = [0xdc2626, 0x2563eb].map(c => {
+  const g = new THREE.Group(); uk.add(g);
+  mesh(box(2.4, 0.2, 2.4), c, 0, -3.2, 0, g); mesh(box(2.6, 0.2, 2.6), c, 0, -0.6, 0, g);
+  [-1.1, 1.1].forEach(a => [-1.1, 1.1].forEach(b => mesh(box(0.12, 2.5, 0.12), 0xe5e7eb, a, -1.9, b, g)));
+  [-1.15, 1.15].forEach(a => { mesh(box(0.08, 0.7, 2.3), c, a, -2.75, 0, g); mesh(box(2.3, 0.7, 0.08), c, 0, -2.75, a, g); });
+  mesh(box(0.15, 0.7, 0.15), 0x111111, 0, -0.2, 0, g);
+  return g;
+});
+const ropeLen = ropePts.slice(1).map((p, i) => p.distanceTo(ropePts[i])), ropeTotal = ropeLen.reduce((a, b) => a + b);
+function ropeAt(u, out){
+  let d = Math.max(0, Math.min(1, u)) * ropeTotal, n = 0;
+  while(n < ropeLen.length - 1 && d > ropeLen[n]) d -= ropeLen[n++];
+  return out.lerpVectors(ropePts[n], ropePts[n + 1], d / ropeLen[n]);
+}
+cabins[0].position.copy(ropePts[0]);
+let riding = false, rideT = 0;
+sign("🚠 TROLLEY", 28, 7, -362);
+for(let i = 0; i < 6; i++){ const x = 30 + i * 9, z = -398 - (i % 2) * 8; mesh(ball(1.2), 0xffffff, x, 1, z, uk); mesh(ball(0.8), 0xffffff, x, 2.7, z, uk); mesh(new THREE.ConeGeometry(0.18, 0.9, 8), 0xf97316, x, 2.7, z + 1, uk).rotation.x = Math.PI / 2; solids.push({x, z, w:1.2, d:1.2}); }
+place("Auli", "Barf, ropeway aur skiing ka maza.", 55, -385, 45, -350, "औली");
+
+// Gangotri aur Yamunotri
+function smallDham(x, z, wall, top, naam, jai, awaaz){
+  textured(box(16, 0.8, 16), texture("#9a948c", bricks, 5, 5), x, 0.4, z, uk);
+  mesh(box(9, 5, 7), wall, x, 3.3, z, uk);
+  [[0, 0, 2.4, 4.5], [-3.6, 1.5, 1.4, 2.4], [3.6, 1.5, 1.4, 2.4]].forEach(([dx, dz, r, h]) => {
+    mesh(new THREE.ConeGeometry(r, h, 10), top, x + dx, 5.8 + h / 2, z + dz, uk);
+    kalash(x + dx, 5.9 + h, z + dz, r * 0.3);
+  });
+  mesh(box(2, 3.2, 0.2), 0x7f1d1d, x, 2.4, z + 3.55, uk);
+  [-3.4, -1.7, 1.7, 3.4].forEach(o => mesh(cyl(0.3, 0.3, 4), 0xfacc15, x + o, 2.8, z + 4, uk));
+  solids.push({x, z, w:8, d:8});
+  sign(naam, x, 13.5, z);
+  dhams.push({x, z:z + 12, naam:"🛕 " + naam, jai, awaaz});
+}
+smallDham(115, -265, 0xf8f5ee, 0xe5e0d5, "Gangotri", "Har Har Gange!", "हर हर गंगे");
+smallDham(115, -345, 0xc8463a, 0xf2b134, "Yamunotri", "Jai Yamuna Maiya!", "जय यमुना मैया");
+[[115, -238], [115, -318]].forEach(([x, z]) => textured(box(7, 0.1, 30), texture("#35a7c9", noise, 2, 8), x - 14, 0.07, z - 25, uk));
+
 // Diye
 [kx, bx].forEach(x => [-6, -4, 4, 6].forEach(o => { mesh(cyl(0.12, 0.18, 1.4), 0x8a6d1f, x + o, 0.9, tz + 12); shine(ball(0.18), new THREE.MeshBasicMaterial({color:0xffb32b}), x + o, 1.75, tz + 12); }));
 // Rang-birange jhande
@@ -403,7 +629,7 @@ const drops = [...Array(16)].map(() => mesh(ball(0.12), 0x7dd3fc, -30, 3, 46));
 // Ped
 const treeAt = [];
 for(let x = -52; x <= 52; x += 7) [-14, -46, 46].forEach(z => {
-  if(Math.abs(x) < 9 || Math.abs(x) > 48) return;
+  if(Math.abs(x) < 9 || Math.abs(x) > 48 || (z === 46 && x < -4 && x > -24)) return;
   const tx = x + Math.random() * 2, tz = z + Math.random() * 3;
   mesh(cyl(0.25, 0.4, 2.4), 0x6f4523, tx, 1.2, tz);
   mesh(ball(1.6), 0x2f7d32, tx, 3.3, tz);
@@ -467,6 +693,7 @@ const parked = [[0x16a34a, 17, 28.4], [0xf97316, -17, 18.8], [0x7c3aed, 30, -17]
 let myCar = parked[0];
 
 const player = human(0x2563eb, 0x1f2937);
+[[0xf97316, -0.45], [0x16a34a, 0.45]].forEach(([c, x]) => { const h = human(c, 0x374151); h.scale.set(0.8, 0.8, 0.8); h.position.set(x, -3.1, 0); cabins[1].add(h); });
 // Pizza dukaan
 mesh(box(6, 3.5, 5), 0xdc2626, 11, 1.75, 14);
 mesh(box(6.6, 0.5, 5.6), 0xfacc15, 11, 3.7, 14);
@@ -488,6 +715,23 @@ mesh(cyl(1.2, 1.2, 0.2, 24), 0x38bdf8, garage.x, 0.15, garage.z);
 sign("🔧 TURBO ₹300", garage.x, 3.6, garage.z);
 let turbo = false, orderTime = 0;
 try { turbo = localStorage.getItem("shehar-turbo") === "1"; } catch(e){}
+// Helicopter
+const heli = new THREE.Group();
+mesh(ball(1.5), 0xdc2626, 0, 1.7, 0.3, heli).scale.set(0.95, 0.95, 1.35);
+mesh(ball(1.05), 0x38bdf8, 0, 1.95, 1.45, heli);
+mesh(box(0.45, 0.45, 3.8), 0xdc2626, 0, 1.9, -2.9, heli);
+mesh(box(0.15, 1.5, 0.8), 0xffffff, 0, 2.5, -4.6, heli);
+mesh(box(0.2, 0.8, 0.2), 0x333333, 0, 3.25, 0, heli);
+const rotor = new THREE.Group(); rotor.position.y = 3.7; heli.add(rotor);
+mesh(box(8, 0.08, 0.35), 0x1f2937, 0, 0, 0, rotor);
+mesh(box(0.35, 0.08, 8), 0x1f2937, 0, 0, 0, rotor);
+const tailRotor = mesh(box(0.08, 1.5, 0.18), 0x1f2937, 0.3, 2, -4.7, heli);
+[-1, 1].forEach(o => { mesh(box(0.15, 0.15, 3.2), 0x333333, o, 0.15, 0.3, heli); [-0.6, 1.2].forEach(z => mesh(box(0.1, 0.9, 0.1), 0x333333, o * 0.85, 0.6, z, heli)); });
+heli.position.set(-16, 0, 46); heli.rotation.y = Math.PI;
+scene.add(heli);
+mesh(cyl(4.2, 4.2, 0.1, 28), 0x475569, -16, 0.08, 46);
+sign("🚁 HELIPAD", -16, 6.5, 46);
+let flying = false, landing = false;
 // Pet kutta
 const dog = new THREE.Group();
 mesh(box(0.5, 0.45, 1), 0xc2813a, 0, 0.55, 0, dog);
@@ -561,18 +805,28 @@ document.getElementById("play").onclick = () => {
   document.getElementById("start").style.display = "none";
   say("Yeh tumhara ghar hai! Saamne pizza dukaan hai.", 6);
 };
-let trip = 0;
-document.getElementById("yatra").onclick = () => {
-  if(sleeping > 0) return;
-  if(driving) action();
-  if(driving) return;
-  trip = (trip + 1) % 3;
-  const d = dhams[trip - 1];
+const menu = document.getElementById("menu");
+function goTo(d){
+  menu.style.display = "none";
   player.position.set(d ? d.x : 11, 0, d ? d.z + 5 : 34);
   player.rotation.set(0, Math.PI, 0);
   dog.position.set(player.position.x + 2, 0, player.position.z);
   eye.set(player.position.x, 7, player.position.z + 10);
   say(d ? d.naam + " pahunch gaye 🙏" : "🏠 Ghar wapas aa gaye");
+}
+document.getElementById("yatra").onclick = () => {
+  if(sleeping > 0) return;
+  if(flying) return say("Pehle helicopter utaro.");
+  if(riding) return;
+  if(driving) action();
+  if(driving) return;
+  menu.replaceChildren(...[null, ...dhams, "close"].map(d => {
+    const b = document.createElement("button");
+    b.textContent = d === "close" ? "✖ Band karo" : d ? d.naam : "🏠 Mera Ghar";
+    b.onclick = () => d === "close" ? menu.style.display = "none" : goTo(d);
+    return b;
+  }));
+  menu.style.display = "block";
 };
 document.getElementById("mute").onclick = e => {
   muted = !muted; initSound();
@@ -582,8 +836,14 @@ document.getElementById("mute").onclick = e => {
 };
 const fade = document.getElementById("fade");
 function action(){
-  if(sleeping > 0) return;
+  if(riding){ rideT = 1; return; }
+  if(sleeping > 0 || darshan || riding) return;
   const p = player.position;
+  if(flying){
+    if(!free(heli.position.x, heli.position.z, 2.6)) say("Yahan jagah nahi hai, khuli jagah par jao.");
+    else { landing = true; say("Utar rahe hain..."); }
+    return;
+  }
   if(driving){
     const side = [1, -1].map(k => ({
       x:myCar.position.x + Math.cos(myCar.rotation.y) * 2.2 * k,
@@ -595,7 +855,9 @@ function action(){
     return;
   }
   const near = nearby();
-  if(near.car){ myCar = near.car; driving = true; speed = 0; player.visible = false; }
+  if(near.trolley){ riding = true; rideT = 0; say("🚠 Trolley chal padi! Nazare dekho."); }
+  else if(near.heli){ flying = true; landing = false; player.visible = false; say("🚁 Udaan! ⏫⏬ se unchai, ▲ se aage."); }
+  else if(near.car){ myCar = near.car; driving = true; speed = 0; player.visible = false; }
   else if(near.bed){
     sleeping = 4;
     const bed = beds[0];
@@ -609,10 +871,15 @@ function action(){
       say("🚀 Turbo lag gaya! Ab gaadi tez chalegi.");
     }
   }
+  else if(near.dham && near.dham.ghoomne){
+    say("📸 " + near.dham.jai, 6);
+    speak(near.dham.awaaz, near.dham.jai, 1.1);
+  }
   else if(near.dham){
     [0, 0.45, 0.9].forEach(d => { tone(880, 870, 1.2, 0.25, "sine", d); tone(2217, 2200, 0.8, 0.08, "sine", d); });
     say("🔔 " + near.dham.jai);
     speak(near.dham.awaaz, near.dham.jai, 1);
+    darshanDo(near.dham);
   }
   else if(near.pizza){
     order = houses[Math.floor(Math.random() * houses.length)];
@@ -628,12 +895,14 @@ function action(){
 }
 function nearby(){
   const p = player.position, close = (q, d) => Math.hypot(q.x - p.x, q.z - p.z) < d;
-  return {car:parked.find(c => close(c.position, 3.8)), bed:beds.some(b => close(b, 3)), person:people.some(n => close(n.h.position, 2.5)), pizza:!order && close(counter, 3.5), dham:dhams.find(d => close(d, 6)), garage:!turbo && close(garage, 2.5)};
+  return {trolley:!riding && close({x:28, z:-362}, 5.5), heli:close(heli.position, 4.5), car:parked.find(c => close(c.position, 3.8)), bed:beds.some(b => close(b, 3)), person:people.some(n => close(n.h.position, 2.5)), pizza:!order && close(counter, 3.5), dham:dhams.find(d => close(d, 6)), garage:!turbo && close(garage, 2.5)};
 }
 carBtn.onclick = action;
 
 function free(x, z, r){
-  if(Math.abs(x) > 185 || Math.abs(z) > 185) return false;
+  if(Math.abs(x) > 140 && z < -190) return false;
+  if(Math.abs(x) > 185 || z > 185 || z < -440) return false;
+  if(Math.abs(z + 118) < 4 + r && Math.abs(x) > 3.5 - r && Math.abs(x) < 75 + r) return false;
   if(Math.abs(z) < 6 + r && !bridges.some(b => Math.abs(x - b) < 4 - r)) return false; // nadi
   if(solids.some(s => Math.abs(x - s.x) < s.w + r && Math.abs(z - s.z) < s.d + r)) return false;
   if(treeAt.some(p => Math.hypot(x - p.x, z - p.z) < 0.4 + r)) return false;
@@ -658,6 +927,210 @@ snowGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(660)
 const snowfall = new THREE.Points(snowGeo, new THREE.PointsMaterial({color:0xffffff, size:0.18}));
 snowfall.frustumCulled = false;
 scene.add(snowfall);
+// ================= DARSHAN =================
+const dScene = new THREE.Scene(); dScene.background = new THREE.Color(0x2a1308);
+const dCam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+dScene.add(new THREE.HemisphereLight(0xfff1d6, 0x4a2a14, 0.75));
+const dLight = new THREE.DirectionalLight(0xffe2b0, 0.65); dLight.position.set(3, 8, 9); dScene.add(dLight);
+const sm = (color, metal = 0, rough = 0.6) => new THREE.MeshStandardMaterial({color, metalness:metal, roughness:rough});
+const sona = sm(0xf2bd2c, 0.65, 0.3), safed = sm(0xfdfaf0), kaala = sm(0x15100d), laal = sm(0xc4161c), hara = sm(0x1d7a3a);
+let dRoom = null, darshan = null, petals = [], aarti = null;
+function add(geo, mat, x, y, z, parent = dRoom){ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; }
+const lathe = pts => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 28);
+const tube = (pts, r, mat, parent = dRoom) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 24, r, 10), mat, 0, 0, 0, parent);
+function mala(cx, cy, cz, w, drop, colors){
+  for(let i = 0; i <= 28; i++){ const a = i / 28 * Math.PI; add(ball(0.09), sm(colors[i % colors.length]), cx - Math.cos(a) * w, cy - Math.sin(a) * drop, cz + Math.sin(a) * 0.2); }
+}
+// Ek murti: skin, kapda, baithi ya khadi
+function murti(o){
+  const g = new THREE.Group(); dRoom.add(g);
+  const skin = sm(o.skin, 0.1, 0.45), cloth = sm(o.cloth, 0.05, 0.7);
+  const base = o.sit ? 0.55 : 1.7;
+  if(o.sit){
+    add(ball(0.5), cloth, 0, 0.35, 0.1, g).scale.set(2.3, 0.65, 1.4);
+    [-1, 1].forEach(k => { tube([[k * 0.35, 0.45, 0.1], [k * 1.15, 0.35, 0.45], [k * 0.25, 0.3, 0.8]], 0.2, cloth, g); add(ball(0.15), skin, -k * 0.2, 0.38, 0.85, g); });
+  } else {
+    add(lathe([[0.42, 0], [0.34, 0.5], [0.4, 1.15], [0.34, 1.3]]), cloth, 0, 0.45, 0, g);
+    [-0.2, 0.2].forEach(x => { add(cyl(0.11, 0.13, 0.45), skin, x, 0.25, 0, g); add(ball(0.14), skin, x, 0.06, 0.1, g).scale.set(1, 0.6, 1.5); });
+    tube([[0, 1.7, 0.36], [0.05, 1.1, 0.45], [0, 0.55, 0.45]], 0.07, sona, g);
+  }
+  add(lathe([[0.34, 0], [0.3, 0.25], [0.46, 0.72], [0.44, 0.9], [0.16, 1.05], [0.14, 1.2]]), skin, 0, base, 0, g).scale.z = 0.7;
+  add(new THREE.TorusGeometry(0.34, 0.06, 8, 30), sona, 0, base + 0.06, 0, g).rotation.x = Math.PI / 2;
+  add(new THREE.TorusGeometry(0.22, 0.045, 8, 30), sona, 0, base + 0.98, 0.16, g).rotation.x = 1.15;
+  const head = base + 1.52;
+  add(ball(0.38), skin, 0, head, 0, g).scale.set(0.95, 1.08, 0.95);
+  [-0.14, 0.14].forEach(x => {
+    add(ball(0.075), safed, x, head + 0.05, 0.32, g).scale.set(1.35, 0.75, 0.6);
+    add(ball(0.038), kaala, x, head + 0.05, 0.37, g);
+    tube([[x - 0.1, head + 0.15, 0.33], [x, head + 0.19, 0.36], [x + 0.1, head + 0.15, 0.33]], 0.013, kaala, g);
+    add(ball(0.08), sona, x * 2.75, head - 0.06, 0.02, g);
+  });
+  add(new THREE.ConeGeometry(0.05, 0.16, 8), skin, 0, head - 0.05, 0.37, g);
+  tube([[-0.11, head - 0.17, 0.32], [0, head - 0.21, 0.36], [0.11, head - 0.17, 0.32]], 0.022, laal, g);
+  if(o.crown){
+    add(lathe([[0.36, 0], [0.4, 0.14], [0.3, 0.2], [0.33, 0.34], [0.2, 0.52], [0.22, 0.6], [0.08, 0.78], [0, 0.9]]), sona, 0, head + 0.24, 0, g);
+    add(ball(0.07), laal, 0, head + 0.38, 0.38, g); add(ball(0.05), hara, 0, head + 0.62, 0.26, g);
+  }
+  if(o.tilak){ [-0.035, 0.035].forEach(x => tube([[x * 1.6, head + 0.29, 0.31], [x, head + 0.15, 0.37]], 0.012, safed, g)); tube([[0, head + 0.28, 0.33], [0, head + 0.15, 0.38]], 0.011, laal, g); }
+  const sh = base + 0.82;
+  o.arms.forEach(([hx, hy, hz]) => {
+    const k = hx < 0 ? -1 : 1;
+    tube([[k * 0.38, sh, 0], [k * (Math.abs(hx) * 0.55 + 0.4), (sh + base + hy) / 2 - 0.12, hz * 0.4], [hx, base + hy, hz]], 0.1, skin, g);
+    add(ball(0.13), skin, hx, base + hy, hz, g);
+    add(new THREE.TorusGeometry(0.12, 0.035, 8, 20), sona, hx * 0.92, base + hy - 0.02, hz * 0.9, g).rotation.x = Math.PI / 2;
+  });
+  g.head = head; g.base = base; g.skin = skin;
+  return g;
+}
+function chakra(x, y, z, parent){
+  const c = new THREE.Group(); c.position.set(x, y, z); parent.add(c);
+  add(new THREE.TorusGeometry(0.28, 0.05, 8, 30), sona, 0, 0, 0, c);
+  for(let i = 0; i < 4; i++) add(box(0.54, 0.035, 0.035), sona, 0, 0, 0, c).rotation.z = i * Math.PI / 4;
+  return c;
+}
+function kamal(x, y, z, parent, k = 1){
+  for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2, p = add(ball(0.13 * k), sm(0xf472b6), x + Math.cos(a) * 0.13 * k, y, z + Math.sin(a) * 0.13 * k, parent); p.scale.set(1, 0.5, 0.55); p.rotation.y = -a; }
+  add(ball(0.08 * k), sona, x, y + 0.04, z, parent);
+}
+function trishul(x, z, parent){
+  add(cyl(0.035, 0.035, 3.3), sona, x, 1.65, z, parent);
+  add(new THREE.TorusGeometry(0.28, 0.035, 8, 24, Math.PI), sona, x, 3.35, z, parent).rotation.z = Math.PI;
+  [-0.28, 0, 0.28].forEach(o => add(new THREE.ConeGeometry(0.06, o ? 0.3 : 0.55, 8), sona, x + o, o ? 3.5 : 3.6, z, parent));
+  add(cyl(0.16, 0.07, 0.14), laal, x, 2.5, z, parent); add(cyl(0.07, 0.16, 0.14), laal, x, 2.36, z, parent);
+}
+const scenes = {
+  kedar(){
+    const s = murti({skin:0x9fc3dd, cloth:0xd97a1e, sit:true, arms:[[-0.75, 0.15, 0.55], [0.5, 0.6, 0.65]]});
+    s.position.z = -0.6;
+    add(ball(0.24), kaala, 0, s.head + 0.42, -0.05, s); add(ball(0.42), kaala, 0, s.head + 0.1, -0.12, s).scale.set(1.05, 1, 0.8);
+    add(new THREE.TorusGeometry(0.17, 0.03, 8, 20, Math.PI), safed, 0.27, s.head + 0.42, 0.18, s).rotation.z = -2.2;
+    add(ball(0.05), laal, 0, s.head + 0.24, 0.36, s).scale.set(0.6, 1.5, 0.6);
+    for(let i = -1; i <= 1; i++) tube([[-0.18, s.head + 0.22 + i * 0.05, 0.33], [0, s.head + 0.23 + i * 0.05, 0.37], [0.18, s.head + 0.22 + i * 0.05, 0.33]], 0.008, safed, s);
+    tube([[-0.55, 1.2, 0.3], [-0.25, 1.65, 0.35], [0.1, 1.55, 0.38], [0.32, 1.75, 0.3], [0.5, 1.95, 0.35]], 0.065, sm(0x3f4a2a), s);
+    add(ball(0.11), sm(0x3f4a2a), 0.52, 2.0, 0.37, s).scale.set(1.3, 0.8, 1);
+    trishul(-1.6, -0.3, s);
+    // Swayambhu pind (shilaa) aur jal
+    const rock = add(new THREE.ConeGeometry(0.75, 0.9, 5, 3), sm(0x3b3632, 0.2, 0.35), 0, 0.45, 1.5); rock.rotation.y = 0.4; rock.scale.z = 0.7;
+    add(cyl(1, 1.15, 0.18, 30), sm(0x57534e), 0, 0.05, 1.5);
+    [-0.12, 0, 0.12].forEach(o => add(box(0.5, 0.035, 0.02), safed, 0, 0.45 + o * 0.6, 1.92 - (0.45 + o * 0.6) * 0.2));
+  },
+  badri(){
+    const s = murti({skin:0x2b2b33, cloth:0xf2b705, sit:true, crown:true, tilak:true, arms:[[-0.95, 0.9, 0.3], [0.95, 0.9, 0.3], [-0.22, 0.05, 0.75], [0.22, 0.05, 0.75]]});
+    add(ball(0.2), safed, -0.98, s.base + 1.15, 0.35, s).scale.set(1, 1.35, 0.8);
+    add(new THREE.ConeGeometry(0.1, 0.22, 10), safed, -0.98, s.base + 1.45, 0.35, s);
+    spin.push(chakra(1, s.base + 1.3, 0.35, s));
+    mala(0, s.base + 0.95, 0.38, 0.45, 0.85, [0x2f855a, 0xfacc15, 0xffffff]);
+    kamal(0, s.base + 0.16, 0.85, s);
+    add(new THREE.TorusGeometry(0.85, 0.07, 10, 50), sona, 0, s.head, -0.4, s);
+  },
+  ram(){
+    const r = murti({skin:0x39404d, cloth:0xfacc15, crown:true, tilak:true, arms:[[-0.82, 0.35, 0.3], [0.62, 0.3, 0.5]]});
+    r.position.x = -0.55; r.scale.setScalar(1.08);
+    tube([[-0.82, r.base - 0.9, 0.3], [-1.2, r.base - 0.1, 0.3], [-0.82, r.base + 0.35, 0.3], [-1.2, r.base + 0.8, 0.3], [-0.82, r.base + 1.6, 0.3]], 0.045, sona, r);
+    tube([[-0.82, r.base - 0.9, 0.3], [-0.82, r.base + 1.6, 0.3]], 0.008, safed, r);
+    tube([[0.62, r.base - 0.5, 0.5], [0.66, r.base + 1.1, 0.45]], 0.025, sona, r);
+    add(new THREE.ConeGeometry(0.08, 0.2, 8), sona, 0.66, r.base + 1.2, 0.45, r);
+    mala(0, r.base + 0.95, 0.38, 0.45, 1, [0xef4444, 0xffffff, 0xf97316]);
+    add(new THREE.TorusGeometry(0.72, 0.06, 10, 50), sona, 0, r.head + 0.1, -0.35, r);
+    // Hanuman ji, haath jode hue
+    const h = murti({skin:0xe8641a, cloth:0xb91c1c, sit:true, crown:true, tilak:true, arms:[[-0.07, 0.55, 0.62], [0.07, 0.55, 0.62]]});
+    h.position.set(1.25, 0, 0.9); h.scale.setScalar(0.8);
+    add(ball(0.2), sm(0xf5b78a), 0, h.head - 0.13, 0.3, h).scale.set(1.15, 0.8, 0.9);
+    tube([[-0.14, h.head - 0.17, 0.48], [0, h.head - 0.2, 0.5], [0.14, h.head - 0.17, 0.48]], 0.018, laal, h);
+    tube([[0.2, 0.4, -0.4], [1.1, 0.5, -0.5], [1.25, 1.7, -0.45], [0.85, 2.5, -0.4], [0.55, 2.15, -0.4]], 0.08, h.skin, h);
+    tube([[-0.9, 0.2, 0.3], [-1.05, 1.5, 0.1]], 0.05, sona, h); add(ball(0.3), sona, -1.06, 1.75, 0.08, h);
+    mala(0, h.base + 0.95, 0.38, 0.42, 0.7, [0xf97316, 0xfacc15]);
+  },
+  ganga(){ devi(0xf7f2e8, 0xf8fafc, 0x0ea5e9); },
+  yamuna(){ devi(0x33333b, 0x1d4ed8, 0xfacc15); }
+};
+function devi(skinColor, cloth, accent){
+  const s = murti({skin:skinColor, cloth, sit:true, crown:true, arms:[[-0.5, 0.45, 0.65], [0.62, 0.3, 0.6]]});
+  add(lathe([[0.1, 0], [0.24, 0.14], [0.2, 0.3], [0.09, 0.34], [0.14, 0.4]]), sona, -0.5, s.base + 0.48, 0.68, s);
+  kamal(0.62, s.base + 0.48, 0.62, s);
+  add(ball(0.46), kaala, 0, s.head - 0.02, -0.18, s).scale.set(1, 1.15, 0.7);
+  add(ball(0.035), laal, 0, s.head + 0.2, 0.37, s);
+  mala(0, s.base + 0.95, 0.38, 0.45, 0.8, [accent, 0xffffff]);
+  add(new THREE.TorusGeometry(0.8, 0.06, 10, 50), sona, 0, s.head, -0.4, s);
+}
+let spin = [];
+function openDarshan(key, title){
+  if(dRoom) dScene.remove(dRoom);
+  dRoom = new THREE.Group(); dScene.add(dRoom); spin = []; petals = [];
+  // Garbhgriha
+  add(box(12, 9, 0.3), sm(0x7a3b1d), 0, 3.5, -2);
+  add(new THREE.CircleGeometry(2.5, 40), sm(0xb45309, 0.4, 0.5), 0, 2.6, -1.8);
+  [-2.6, 2.6].forEach(x => { add(cyl(0.22, 0.28, 5), sona, x, 2, -0.6); add(box(0.75, 0.3, 0.75), sona, x, 4.55, -0.6); });
+  add(new THREE.TorusGeometry(2.6, 0.16, 10, 50, Math.PI), sona, 0, 4.6, -0.6).scale.y = 0.45;
+  add(box(9, 0.5, 6), sm(0x8b1e1e), 0, -0.4, 0.8);
+  add(box(4.6, 0.25, 2.6), sona, 0, -0.1, 0);
+  mala(0, 4.9, 0, 2.4, 0.7, [0xf97316, 0xfacc15]);
+  [-1.9, -1.45, 1.45, 1.9].forEach(x => { add(cyl(0.16, 0.08, 0.12), sona, x, 0.05, 2.3); add(new THREE.ConeGeometry(0.06, 0.22, 8), new THREE.MeshBasicMaterial({color:0xffb020}), x, 0.24, 2.3); });
+  scenes[key]();
+  // Aarti ki thali
+  aarti = new THREE.Group(); dRoom.add(aarti);
+  add(cyl(0.3, 0.24, 0.06, 24), sona, 0, 0, 0, aarti);
+  add(new THREE.ConeGeometry(0.07, 0.24, 8), new THREE.MeshBasicMaterial({color:0xffc83d}), 0, 0.15, 0, aarti);
+  for(let i = 0; i < 45; i++){
+    const p = add(ball(0.05), new THREE.MeshBasicMaterial({color:[0xf97316, 0xfacc15, 0xf472b6, 0xffffff][i % 4]}), Math.random() * 5 - 2.5, Math.random() * 5, Math.random() * 2);
+    p.scale.y = 0.35; petals.push(p);
+  }
+  darshan = title;
+  ["pad", "mini", "yatra", "car"].forEach(id => document.getElementById(id).style.visibility = "hidden");
+  document.getElementById("back").style.display = "block";
+}
+function closeDarshan(){
+  darshan = null;
+  ["pad", "mini", "yatra", "car"].forEach(id => document.getElementById(id).style.visibility = "visible");
+  document.getElementById("back").style.display = "none";
+}
+function drawDarshan(dt, time){
+  dCam.aspect = innerWidth / innerHeight;
+  const dist = Math.max(8.2, 4 / (Math.tan(Math.PI / 8) * dCam.aspect));
+  dCam.position.set(Math.sin(time * 0.35) * 0.9, 2.6, dist); dCam.lookAt(0, 2, 0); dCam.updateProjectionMatrix();
+  petals.forEach(p => { p.position.y -= dt * 0.8; p.rotation.z += dt * 2; if(p.position.y < 0) p.position.y = 5; });
+  aarti.position.set(Math.cos(time * 1.6) * 0.8, 0.75 + Math.sin(time * 1.6) * 0.45, 2.5);
+  spin.forEach(c => c.rotation.z += dt * 3);
+  renderer.render(dScene, dCam);
+}
+
+// Char Dham yatra
+const charDham = ["kedar", "badri", "ganga", "yamuna"];
+let visited = [];
+try { visited = JSON.parse(localStorage.getItem("shehar-dham")) || []; } catch(e){}
+const dhamKey = naam => naam.includes("Kedarnath") ? "kedar" : naam.includes("Badrinath") ? "badri" : naam.includes("Ram Mandir") ? "ram" : naam.includes("Gangotri") ? "ganga" : "yamuna";
+function darshanDo(d){
+  const key = dhamKey(d.naam);
+  openDarshan(key, d.jai);
+  if(charDham.includes(key) && !visited.includes(key)){
+    visited.push(key);
+    if(visited.length === 4){ money += 500; say("🎉 Char Dham Yatra poori! ₹500 inaam.", 6); }
+    else say("🙏 " + d.jai + "  Char Dham: " + visited.length + "/4", 6);
+    try { localStorage.setItem("shehar-dham", JSON.stringify(visited)); localStorage.setItem("shehar-paise", money); } catch(e){}
+  } else say("🙏 " + d.jai, 6);
+}
+document.getElementById("back").onclick = closeDarshan;
+// Raat ki aatishbaazi
+const boom = [...Array(3)].map((_, i) => {
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(240), 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({color:[0xff5577, 0xffd23f, 0x55ddff][i], size:0.9, fog:false})); p.frustumCulled = false; scene.add(p);
+  p.dirs = [...Array(80)].map(() => new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize()); p.age = i * 1.1; p.center = new THREE.Vector3(); return p;
+});
+// ---------- Darshan karne wale yatri ----------
+const yatriColors = [0xf97316, 0xdc2626, 0xfacc15, 0xffffff, 0xdb2777, 0x16a34a, 0x2563eb];
+const yatriGroups = dhams.filter(d => !d.ghoomne).map((d, n) => {
+  const list = [], walkers = [];
+  const make = i => { const h = human(yatriColors[(i + n) % 7], [0xf5f5f4, 0x374151, 0x7c2d12][i % 3]); h.scale.setScalar(0.85 + (i % 3) * 0.07); list.push(h); return h; };
+  // Haath jode line mein
+  for(let i = 0; i < 6; i++){
+    const h = make(i);
+    h.position.set(d.x + (i % 2 ? 3.2 : -3.2), 0, d.z + 1 + Math.floor(i / 2) * 2); h.rotation.y = Math.PI;
+    h.limbs[2].rotation.set(-1.25, 0, 0.55); h.limbs[3].rotation.set(-1.25, 0, -0.55);
+  }
+  // Aate-jaate yatri
+  for(let i = 0; i < 3; i++) walkers.push({h:make(i + 6), x:d.x + [-7, 7, 9][i], z:d.z + 8, phase:i * 2.1});
+  return {d, list, walkers};
+});
 const clock = new THREE.Clock(), eye = new THREE.Vector3(6, 6, 40), wp = water.geometry.attributes.position;
 function loop(){
   requestAnimationFrame(loop);
@@ -666,22 +1139,42 @@ function loop(){
   for(let i = 0; i < wp.count; i++) wp.setZ(i, Math.sin(wp.getX(i) * 0.8 + t * 2) * 0.03 + Math.cos(wp.getY(i) * 1.3 + t * 3) * 0.02);
   wp.needsUpdate = true;
 
-  const who = driving ? myCar : player;
+  const who = flying ? heli : driving ? myCar : player;
   {
     const turn = (press.left ? 1 : 0) - (press.right ? 1 : 0);
-    const gas = sleeping > 0 ? 0 : (press.up ? 1 : 0) - (press.down ? 1 : 0);
-    if(driving){
+    const gas = sleeping > 0 || riding ? 0 : (press.up ? 1 : 0) - (press.down ? 1 : 0);
+    if(flying){
+      speed += (gas * 28 - speed) * Math.min(1, dt * 1.5);
+      who.rotation.y += turn * 1.6 * dt;
+    } else if(driving){
       speed += (gas * (turbo ? 34 : 22) - speed) * Math.min(1, dt * 1.8);
       who.rotation.y += turn * 1.8 * dt * Math.max(-1, Math.min(1, speed / 6));
       who.wheels.forEach(w => w.rotation.x += speed * dt / 0.48);
     } else {
       speed = gas * 7;
-      if(sleeping <= 0) who.rotation.y += turn * 2.6 * dt;
+      if(sleeping <= 0 && !riding) who.rotation.y += turn * 2.6 * dt;
       walk(player, t, gas !== 0);
     }
     const nx = who.position.x + Math.sin(who.rotation.y) * speed * dt;
     const nz = who.position.z + Math.cos(who.rotation.y) * speed * dt;
-    if(free(nx, nz, driving ? 1.4 : 0.4)) who.position.set(nx, 0, nz);
+    if(flying){
+      if(landing){
+        speed = 0;
+        heli.position.y = Math.max(0, heli.position.y - dt * 14);
+        if(heli.position.y === 0){
+          flying = landing = false; player.visible = true;
+          player.position.set(heli.position.x + Math.cos(heli.rotation.y) * 2.4, 0, heli.position.z - Math.sin(heli.rotation.y) * 2.4);
+          player.rotation.y = heli.rotation.y;
+          say("🚁 Safe landing!");
+        }
+      } else {
+        const y = heli.position.y, lift = (press.rise ? 1 : 0) - (press.sink ? 1 : 0);
+        heli.position.y = y < 35 ? Math.min(35, y + dt * 14) : Math.max(35, Math.min(70, y + lift * 14 * dt));
+        heli.position.x = Math.max(-185, Math.min(185, nx));
+        heli.position.z = Math.max(-440, Math.min(185, nz));
+      }
+    }
+    else if(free(nx, nz, driving ? 1.4 : 0.4)) who.position.set(nx, 0, nz);
     else speed = 0;
   }
 
@@ -701,8 +1194,8 @@ function loop(){
   document.getElementById("horn").style.display = driving ? "block" : "none";
   if(ac){
     const now = ac.currentTime;
-    engine.frequency.setTargetAtTime(45 + Math.abs(speed) * 6, now, 0.1);
-    engineGain.gain.setTargetAtTime(driving ? 0.05 + Math.abs(speed) * 0.003 : 0, now, 0.1);
+    engine.frequency.setTargetAtTime(flying ? 38 + Math.sin(t * 60) * 12 : 45 + Math.abs(speed) * 6, now, 0.1);
+    engineGain.gain.setTargetAtTime(flying ? 0.14 : driving ? 0.05 + Math.abs(speed) * 0.003 : 0, now, 0.1);
     riverSnd.gain.setTargetAtTime(Math.max(0, 1 - Math.abs(who.position.z) / 25) * 0.15, now, 0.3);
     birdIn -= dt;
     if(birdIn < 0){
@@ -716,18 +1209,31 @@ function loop(){
       }
     }
     stepIn -= dt;
-    if(!driving && speed !== 0 && stepIn < 0){ tone(120, 60, 0.08, 0.25, "triangle"); stepIn = 0.33; }
+    if(!driving && !flying && speed !== 0 && stepIn < 0){ tone(120, 60, 0.08, 0.25, "triangle"); stepIn = 0.33; }
     barkIn -= dt;
-    if(barkIn < 0){ if(!driving) bark(0.08); barkIn = 8 + Math.random() * 10; }
+    if(barkIn < 0){ if(!driving && !flying) bark(0.08); barkIn = 8 + Math.random() * 10; }
     // Paas se guzarti gaadiyan
     traffic.forEach(c => {
       const far = Math.hypot(who.position.x - c.g.position.x, who.position.z - c.g.position.z);
       c.cool = (c.cool || 0) - dt;
-      if(far < 14 && c.cool < 0){ tone(110, 65, 1.1, 0.14 * (1 - far / 14), "sawtooth"); c.cool = 2; }
-      if(far < 7 && !driving && (c.honk || 0) < t){ horn(); c.honk = t + 5; }
+      if(far < 14 && !flying && c.cool < 0){ tone(110, 65, 1.1, 0.14 * (1 - far / 14), "sawtooth"); c.cool = 2; }
+      if(far < 7 && !driving && !flying && (c.honk || 0) < t){ horn(); c.honk = t + 5; }
     });
   }
-  snowfall.visible = who.position.z < -120;
+  butterflies.forEach((b, i) => {
+    const a = t * (0.4 + i % 4 * 0.1) + i * 2;
+    b.position.set(30 + (i * 17) % 60 + Math.sin(a) * 6, 1.8 + Math.sin(a * 3) * 0.6, -250 + (i * 11) % 36 + Math.cos(a * 1.3) * 6);
+    b.rotation.y = a; b.wings.forEach((w, k) => w.rotation.z = (k ? 1 : -1) * Math.abs(Math.sin(t * 14 + i)));
+  });
+  boom.forEach((p, i) => {
+    p.visible = hour > 19 || hour < 5;
+    p.age += dt;
+    if(p.age > 3){ p.age = 0; p.center.set(who.position.x + Math.random() * 60 - 30, 25 + Math.random() * 15, who.position.z + Math.random() * 60 - 30); if(p.visible) tone(180, 50, 0.6, 0.12, "triangle"); }
+    const a = p.geometry.attributes.position, r = p.age * 6;
+    p.dirs.forEach((d, j) => a.setXYZ(j, p.center.x + d.x * r, p.center.y + d.y * r - p.age * p.age, p.center.z + d.z * r));
+    a.needsUpdate = true;
+  });
+  snowfall.visible = (who.position.z < -120 && who.position.z > -195) || (who.position.z < -340 && who.position.x > 10);
   if(snowfall.visible){
     const a = snowGeo.attributes.position;
     flakes.forEach((f, i) => {
@@ -744,10 +1250,40 @@ function loop(){
     dog.position.set(nx, 0, nz); dog.rotation.y = Math.atan2(dx, dz);
     legs.forEach((l, i) => l.rotation.x = Math.sin(t * 14) * (i % 3 ? -0.6 : 0.6));
   }
-  dog.visible = !driving;
+  uk.visible = flying || who.position.z < -20;
+  if(uk.visible){
+    boats.forEach((b, i) => { const a = t * 0.12 + i * 1.57, k = 0.45 + i * 0.12; b.position.set(-55 + Math.cos(a) * 30 * k, 0, -235 + Math.sin(a) * 20 * k); b.rotation.y = Math.atan2(-Math.sin(a) * 30, Math.cos(a) * 20); });
+    animals.forEach((n, i) => {
+      const a = t * 0.18 + i * 1.3, dir = Math.cos(a) > 0 ? 1 : -1;
+      n.g.position.set(n.x + Math.sin(a) * n.range, 0, n.z); n.g.rotation.y = dir * Math.PI / 2;
+      n.g.legs.forEach((l, j) => l.rotation.x = Math.sin(t * 4) * (j === 0 || j === 3 ? 0.35 : -0.35));
+    });
+    ropeAt(Math.abs(((t * 0.01 + 0.5) % 1) * 2 - 1), cabins[1].position); cabins[1].position.x += 5;
+    if(riding){
+      rideT += dt / 100;
+      msgTime = 1; hud.textContent = "🚠 Auli trolley " + (rideT < 0.5 ? "upar ⬆️ " : "neeche ⬇️ ") + ((1 - Math.abs(rideT * 2 - 1)) * 4).toFixed(1) + " / 4 km";
+      if(rideT >= 1){ riding = false; cabins[0].position.copy(ropePts[0]); player.position.set(28, 0, -356); player.rotation.y = Math.PI; say("🚠 Trolley ki sair poori hui!"); }
+      else { ropeAt(1 - Math.abs(rideT * 2 - 1), cabins[0].position); player.position.set(cabins[0].position.x, cabins[0].position.y - 3.1, cabins[0].position.z); }
+    }
+  }
+  dog.visible = !driving && !flying && !riding;
+  if(flying) dog.position.set(heli.position.x, 0, heli.position.z);
+  rotor.rotation.y += dt * (flying ? 28 : 1);
+  tailRotor.rotation.x += dt * (flying ? 35 : 1);
+  document.getElementById("lift").style.display = flying ? "flex" : "none";
+  diyas.forEach((d, i) => d.position.set(((t * 2 + i * 10.7) % 140) - 70, 0.28, -118 + Math.sin(i * 2.3) * 2.6));
   tail.rotation.y = Math.sin(t * 8) * 0.5;
   drops.forEach((d, i) => { const k = (t * 0.8 + i / 16) % 1, a = i * 2.4; d.position.set(-30 + Math.cos(a) * k * 2.2, 2.8 + Math.sin(k * Math.PI) * 1.5 - k * 2, 46 + Math.sin(a) * k * 2.2); });
 
+  yatriGroups.forEach(g => {
+    const show = Math.hypot(who.position.x - g.d.x, who.position.z - g.d.z) < 100;
+    g.list.forEach(h => h.visible = show);
+    if(show) g.walkers.forEach(w => {
+      const a = t * 0.35 + w.phase;
+      w.h.position.set(w.x, 0, w.z + Math.sin(a) * 6); w.h.rotation.y = Math.cos(a) > 0 ? 0 : Math.PI;
+      walk(w.h, t * 0.6 + w.phase, true);
+    });
+  });
   people.forEach(p => {
     if(p.walked === undefined) p.walked = p.phase;
     const stopped = !driving && Math.hypot(p.h.position.x - player.position.x, p.h.position.z - player.position.z) < 2.5;
@@ -760,7 +1296,7 @@ function loop(){
   traffic.forEach(c => {
     if(c.x === undefined) c.x = c.start;
     const ahead = (who.position.x - c.x) * c.dir;
-    const stop = ahead > 0 && ahead < 7 && Math.abs(who.position.z - c.z) < 2.5;
+    const stop = !flying && ahead > 0 && ahead < 7 && Math.abs(who.position.z - c.z) < 2.5;
     if(!stop){
       c.x += c.dir * 9 * dt;
       c.g.wheels.forEach(w => w.rotation.x += 9 * dt / 0.48);
@@ -781,24 +1317,29 @@ function loop(){
   let inside = false;
   houses.forEach(h => {
     h.g.visible = Math.hypot(who.position.x - h.x, who.position.z - h.z) < 110;
-    const here = Math.abs(who.position.x - h.x) < 4.5 && Math.abs(who.position.z - h.z) < 4;
+    const here = !flying && Math.abs(who.position.x - h.x) < 4.5 && Math.abs(who.position.z - h.z) < 4;
     h.roof.visible = !here; inside = inside || here;
   });
 
   homeSign.visible = !inside;
-  const near = driving ? null : nearby();
-  const icon = driving ? "🚶" : near.car ? "🚗" : near.bed ? "😴" : near.person ? "💬" : near.pizza ? "🍕" : near.dham ? "🔔" : near.garage ? "🔧" : "";
+  const near = driving || flying ? null : nearby();
+  const icon = riding ? "🚶" : near && near.trolley ? "🚠" : flying ? "🛬" : driving ? "🚶" : near.heli ? "🚁" : near.car ? "🚗" : near.bed ? "😴" : near.person ? "💬" : near.pizza ? "🍕" : near.dham ? (near.dham.ghoomne ? "📸" : "🔔") : near.garage ? "🔧" : "";
   carBtn.style.display = icon ? "block" : "none";
   if(carBtn.textContent !== icon) carBtn.textContent = icon;
   msgTime -= dt;
-  if(msgTime < 0) hud.textContent = "₹" + money + "  🕒 " + String(Math.floor(hour)).padStart(2, "0") + ":00  •  " + (inside ? "Ghar ke andar" : driving ? "Drive: " + Math.round(Math.abs(speed) * 4) + " km/h" : "Ghoomo, gaadi chalao, ghar mein jao");
+  if(msgTime < 0) hud.textContent = "₹" + money + "  🕒 " + String(Math.floor(hour)).padStart(2, "0") + ":00  •  " + (inside ? "Ghar ke andar" : flying ? "Udaan: " + Math.round(heli.position.y) + " m" : driving ? "Drive: " + Math.round(Math.abs(speed) * 4) + " km/h" : "Ghoomo, gaadi chalao, ghar mein jao");
 
-  carBtn.style.visibility = sleeping > 0 ? "hidden" : "visible";
-  const holy = who.position.z < -125;
+  carBtn.style.visibility = sleeping > 0 || darshan ? "hidden" : "visible";
+  const holy = !flying && ((who.position.z < -125 && who.position.z > -195) || who.position.z > 130);
   const back = inside ? 4 : holy ? 15 : driving ? 11 : 7, height = inside ? 11 : holy ? 8 : driving ? 7 : 5;
-  eye.lerp(new THREE.Vector3(who.position.x - Math.sin(who.rotation.y) * back, height, who.position.z - Math.cos(who.rotation.y) * back), Math.min(1, dt * 5));
+  const scenic = !flying && who.position.z < -195;
+  const far = flying ? 18 : scenic ? 17 : back, up = flying ? heli.position.y + 9 : scenic ? 12 : height;
+  eye.lerp(new THREE.Vector3(who.position.x - Math.sin(who.rotation.y) * far, up, who.position.z - Math.cos(who.rotation.y) * far), Math.min(1, dt * 5));
   camera.position.copy(eye);
-  camera.lookAt(who.position.x, holy ? 7 : 1.5, who.position.z);
+  if(riding) camera.position.set(who.position.x - 11, who.position.y + 7, who.position.z + 11);
+  camera.lookAt(who.position.x, flying ? heli.position.y : holy ? 7 : scenic ? 3 : 1.5, who.position.z);
+  scene.fog.far = flying || riding ? 300 : 170;
+  if(riding) camera.lookAt(who.position.x, who.position.y + 1.5, who.position.z);
   sun.position.set(who.position.x + 30, 50, who.position.z + 20);
   sun.target.position.copy(who.position);
 
@@ -813,8 +1354,10 @@ function loop(){
   dot(11, 34, "#fff", 8, 7); parked.forEach(c => dot(c.position.x, c.position.z, "#f97316"));
   const goal = order || counter;
   dot(Math.max(who.position.x - 70, Math.min(who.position.x + 70, goal.x)), Math.max(who.position.z - 70, Math.min(who.position.z + 70, goal.z)), "#facc15", 8, 8);
+  dot(-55, -235, "#1f8fb5", 40, 26); dot(-55, -385, "#1f8fb5", 44, 24); dot(58, -388, "#fff", 40, 34); dot(55, -305, "#f87171", 36, 20); dot(58, -238, "#ec4899", 40, 28); dot(0, -313, "#555", 6, 200); dot(115, -265, "#fff", 12, 12); dot(115, -345, "#c8463a", 12, 12); dot(40, 152, "#ff7a00", 12, 12); dot(0, -118, "#35b6b0", 120, 6); dot(-16, 46, "#fff", 7, 7);
   mini.fillStyle = "#ff2d2d"; mini.fillRect(57, 57, 6, 6);
-  renderer.render(scene, camera);
+  if(darshan) drawDarshan(dt, t);
+  else renderer.render(scene, camera);
 }
 player.position.set(11, 0, 34); dog.position.set(13, 0, 34); player.rotation.y = Math.PI;
 say("Yeh tumhara ghar hai! Darwaze se bahar niklo.", 6);
