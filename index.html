@@ -84,14 +84,14 @@ body:not(.buttons) #lift{bottom:170px}
 <div id="netin"><button id="leave">🚪 Room chhodo</button></div><button id="netclose">✖ Band karo</button></div>
 <div id="log"></div><div id="chat"><input id="msg" maxlength="120" placeholder="Message likho" aria-label="Message"><button id="send">➤</button></div>
 <button id="mob" aria-label="Mobile">📱</button>
-<div id="phone"><div id="apps"></div><canvas id="bigmap" width="320" height="280"></canvas></div>
+<div id="phone"><div id="apps"></div><canvas id="bigmap" width="320" height="400"></canvas></div>
 <button id="back">🙏 Bahar aao</button>
 <button id="horn" aria-label="Horn">📢</button>
 <button id="mute" aria-label="Awaaz on ya off">🔊</button>
 <button id="yatra" aria-label="Yatra">🛕</button>
 <div id="start"><h1>🏙️ Mera Shehar</h1>
 <div style="color:#facc15;font-weight:bold">Presented by<br>Swayam Singh Kandari</div>
-<p>▲▼◀▶ se chalo aur gaadi chalao<br>🍕 Delivery karke paise kamao<br>🔧 Garage se ₹300 mein turbo lo<br>👆 Screen swipe karke 360° dekho<br>✈️ Jahaz, bike, hospital, school, ghar kharido<br>👥 Mobile se dosto ke saath khelo<br>📱 Mobile: naksha, drone, taxi<br>🚆 Train, 🚇 metro, 🚢 ship<br>🛒 Bazaar, mall, showroom<br>🚁 Helicopter udao<br>🏔️ Poora Uttarakhand ghoomo<br>🚠 Auli mein trolley mein baitho<br>🙏 Char Dham darshan karke ₹500 pao<br>🛕 Kedarnath, Badrinath aur Ram Mandir ghoomo</p>
+<p>▲▼◀▶ se chalo aur gaadi chalao<br>🍕 Delivery karke paise kamao<br>🔧 Garage se ₹300 mein turbo lo<br>👆 Screen swipe karke 360° dekho<br>🏙️ Bus ya Taxi se Naya Shehar ghoomo<br>✈️ Jahaz, bike, hospital, school, ghar kharido<br>👥 Mobile se dosto ke saath khelo<br>📱 Mobile: naksha, drone, taxi<br>🚆 Train, 🚇 metro, 🚢 ship<br>🛒 Bazaar, mall, showroom<br>🚁 Helicopter udao<br>🏔️ Poora Uttarakhand ghoomo<br>🚠 Auli mein trolley mein baitho<br>🙏 Char Dham darshan karke ₹500 pao<br>🛕 Kedarnath, Badrinath aur Ram Mandir ghoomo</p>
 <button id="play">▶ Khelo</button></div>
 <canvas id="mini" width="120" height="120"></canvas>
 <div id="dash"><div id="speedo"><b>0</b><small>km/h</small></div><div id="dbtns"><button id="indL" aria-label="Left indicator">⬅️</button><button id="haz" aria-label="Hazard">⚠️</button><button id="indR" aria-label="Right indicator">➡️</button><button id="lights" aria-label="Headlight">💡</button><button id="camv" aria-label="Camera badlo">🎥</button></div></div>
@@ -285,7 +285,7 @@ for(let x = -165; x <= 165; x += 22) [-145, 145].forEach((z, i) => {
 });
 for(let i = 0; i < 26; i++){
   const a = i / 26 * Math.PI * 2;
-  if(Math.sin(a) < -0.5 || Math.cos(a) > 0.4) continue;
+  if(Math.sin(a) < -0.5 || Math.cos(a) > 0.4 || Math.sin(a) * 232 > 155) continue; // dakshin mein ab Naya Shehar hai
   peak(Math.cos(a) * 232, Math.sin(a) * 232, 34, 36 + (i * 13) % 30, 0.66);
 }
 // Kedarnath aur Badrinath dham
@@ -1015,7 +1015,8 @@ carBtn.onclick = action;
 
 function free(x, z, r){
   if(Math.abs(x) > 140 && z < -190) return false;
-  if(x < -185 || z > 185 || z < -440 || (x > 185 && (z < -135 || (x > 466 && !(x < 500 && Math.abs(z - 60) < 4.6))))) return false;
+  if(z > 185) return x > -505 && x < 465 && z < 995 && !citySolid(x, z, r) && !solids.some(s => Math.abs(x - s.x) < s.w + r && Math.abs(z - s.z) < s.d + r) && !(!deck && Math.abs(x - 90) < 7 && ((z > 442 && z < 468) || (z > 552 && z < 578))) && !(driving && parked.some(c => c !== myCar && Math.hypot(x - c.position.x, z - c.position.z) < 3));
+  if(x < -185 || z < -440 || (x > 185 && (z < -135 || (x > 466 && !(x < 500 && Math.abs(z - 60) < 4.6))))) return false;
   if(Math.abs(z + 118) < 4 + r && Math.abs(x) > 3.5 - r && Math.abs(x) < 75 + r) return false;
   if(Math.abs(z) < 6 + r && x < 200 && !bridges.some(b => Math.abs(x - b) < 4 - r)) return false; // nadi
   if(solids.some(s => Math.abs(x - s.x) < s.w + r && Math.abs(z - s.z) < s.d + r)) return false;
@@ -1395,14 +1396,6 @@ function startDrone(){ if(mode) return say("Pehle utro, phir drone udao."); if(d
 const places = [["🏠 Ghar", 11, 34], ["🛒 Bazaar", 226, 36], ["🏬 Mall", 300, 40], ["🚘 Showroom", 355, 40], ["📱 Mobile Shop", 400, 40], ["🚉 Ghar Station", -50, 118], ["🚉 Port Station", 420, 118], ["⚓ Port (Ship)", 494, 60], ["🏥 Hospital", 222, 97], ["🏫 School", 285, 97], ["🏨 Hotel", 315, 97], ["⛽ Petrol Pump", 374, 97], ["🚏 Bus Stand", 394, 97], ["✈️ Hawai Adda", 236, -102], ["🏠 Bikau Ghar", 232, 16]];
 function teleport(x, z){ player.position.set(x, 0, z); dog.position.set(x + 2, 0, z); player.rotation.y = x > 480 ? Math.PI / 2 : 0; eye.set(x - (x > 480 ? 7 : 0), 6, z - (x > 480 ? 0 : 7)); }
 const phone = document.getElementById("phone"), apps = document.getElementById("apps"), bigMap = document.getElementById("bigmap");
-function showMap(){
-  const g = bigMap.getContext("2d"), px = x => (x + 190) * 0.44, pz = z => (z + 440) * 0.44;
-  g.fillStyle = "#3f7a3a"; g.fillRect(0, 0, 320, 280); g.fillStyle = "#1668a6"; g.fillRect(px(470), 0, 60, 280); g.fillRect(px(-190), pz(-5), px(200) - px(-190), 5);
-  g.font = "13px sans-serif"; g.textAlign = "center";
-  [...places, ...dhams.map(d => [d.naam, d.x, d.z])].forEach(([n, x, z]) => g.fillText([...n][0], px(x), pz(z)));
-  g.fillStyle = "#ff2d2d"; g.beginPath(); g.arc(px(player.position.x), pz(player.position.z), 5, 0, 7); g.fill();
-  bigMap.style.display = "block";
-}
 [["🗺️", "Naksha", showMap], ["🚁", "Drone", () => { phone.style.display = "none"; startDrone(); }],
  ["🚕", "Taxi", () => { phone.style.display = "none"; if(driving || flying || riding || mode) return say("Pehle utro."); openList("🚕 Taxi kahan le chale?", places.map(([n, x, z]) => [n, () => { teleport(x, z); say("🚕 " + n + " pahunch gaye!"); }])); }],
  ["🎒", "Saaman", () => { phone.style.display = "none"; say("🎒 ₹" + money + "  " + (Object.entries(bag).map(([k, v]) => k + "×" + v).join(", ") || "Thaila khaali hai"), 6); }],
@@ -1416,6 +1409,8 @@ document.getElementById("mob").onclick = () => { if(darshan || sleeping > 0) ret
 const nearSpot = () => !mode && !driving && !flying && !riding && !darshan && sleeping <= 0 ? spots.find(s => Math.hypot(player.position.x - s.x, player.position.z - s.z) < s.r) : null;
 function endMode(x, z, msg){ mode = null; player.visible = true; drone.visible = false; if(x !== null) teleport(x, z); say(msg); }
 function extraAction(){
+  if(mode === "fun"){ stopFun(); return true; }
+  if(cricket && !cricket.done){ hit(); return true; }
   if(mode === "passenger"){ leaveRide(); return true; }
   if(!mode && !driving && !flying && !riding && !darshan && sleeping <= 0){ const id = friendCar(); if(id){ riderOf = id; mode = "passenger"; player.visible = false; say("🚗 Dost ki gaadi mein baith gaye!"); return true; } }
   if(mode === "plane"){ leavePlane(); return true; }
@@ -1434,8 +1429,8 @@ function extraTick(dt){
   if(mode === "drone"){
     const v = (proDrone ? 45 : 24) * dt, gas = (press.up ? 1 : 0) - (press.down ? 1 : 0);
     drone.rotation.y += ((press.left ? 1 : 0) - (press.right ? 1 : 0)) * 1.8 * dt;
-    drone.position.x = Math.max(-185, Math.min(600, drone.position.x + Math.sin(drone.rotation.y) * gas * v));
-    drone.position.z = Math.max(-440, Math.min(230, drone.position.z + Math.cos(drone.rotation.y) * gas * v));
+    drone.position.x = boundX(drone.position.x + Math.sin(drone.rotation.y) * gas * v, drone.position.z);
+    drone.position.z = Math.max(-440, Math.min(995, drone.position.z + Math.cos(drone.rotation.y) * gas * v));
     drone.position.y = Math.max(3, Math.min(proDrone ? 110 : 55, drone.position.y + ((press.rise ? 1 : 0) - (press.sink ? 1 : 0)) * 14 * dt));
     props.forEach(p => p.rotation.y += dt * 40);
   }
@@ -1443,8 +1438,9 @@ function extraTick(dt){
 }
 function extraCam(){
   const s = nearSpot();
-  if(mode){ carBtn.style.display = mode === "metro" ? "none" : "block"; carBtn.style.visibility = "visible"; carBtn.textContent = mode === "drone" || mode === "plane" ? "🛬" : "🚶"; dog.visible = false; }
-  else if(!driving && !flying && friendCar()){ carBtn.style.display = "block"; carBtn.textContent = "🧑‍🤝‍🧑"; }
+  if(cricket && !mode){ carBtn.style.display = "block"; carBtn.textContent = "🏏"; }
+  else if(mode){ carBtn.style.display = mode === "metro" ? "none" : "block"; carBtn.style.visibility = "visible"; carBtn.textContent = mode === "drone" || mode === "plane" ? "🛬" : "🚶"; dog.visible = false; }
+  else if(!mode && !driving && !flying && friendCar()){ carBtn.style.display = "block"; carBtn.textContent = "🧑‍🤝‍🧑"; }
   else if(s){ carBtn.style.display = "block"; if(carBtn.textContent !== s.icon) carBtn.textContent = s.icon; }
   if(mode === "drone" || mode === "metro" || mode === "plane") document.getElementById("lift").style.display = mode === "metro" ? "none" : "flex";
   mallRoof.visible = !(Math.abs(player.position.x - 300) < 20 && player.position.z > 46 && player.position.z < 70) || mode === "drone";
@@ -1583,9 +1579,9 @@ function gotState(id, d){
     const name = clean(d.name, 12) || "Dost";
     f = {name, man:human([0xf97316, 0x16a34a, 0xdb2777, 0x7c3aed][friends.size % 4], 0x374151), car:makeCar([0xf43f5e, 0x06b6d4, 0x84cc16, 0xa855f7][friends.size % 4]), air:heli.clone(), bike:makeBike(0x06b6d4), jet:makePlane(0xdb2777), tag:nameTag(name), to:new THREE.Vector3(), r:0, kind:0};
     f.bike.rider.visible = true; scene.add(f.air); scene.add(f.tag); friends.set(id, f); chatLine("🎮", name + " aa gaya!"); roomInfo();
-    f.man.position.set(num(d.x, 800), num(d.y, 200), num(d.z, 800));
+    f.man.position.set(num(d.x, 800), num(d.y, 200), num(d.z, 1100));
   }
-  f.to.set(num(d.x, 800), num(d.y, 200), num(d.z, 800)); f.r = num(d.r, 1e6); f.kind = [1, 2, 3, 4].includes(d.k) ? d.k : 0;
+  f.to.set(num(d.x, 800), num(d.y, 200), num(d.z, 1100)); f.r = num(d.r, 1e6); f.kind = [1, 2, 3, 4].includes(d.k) ? d.k : 0;
   if(id === "host" && Number.isFinite(d.hour)) hour = d.hour % 24;
 }
 function myState(){
@@ -1684,7 +1680,7 @@ addEventListener("pagehide", () => { if(peer) peer.destroy(); });
 function phoneApp(icon, label, fn){ const b = document.createElement("button"); b.innerHTML = icon + "<small>" + label + "</small>"; b.onclick = fn; apps.insertBefore(b, apps.lastChild); }
 phoneApp("👥", "Dost", () => { phone.style.display = "none"; netUI.style.display = "block"; });
 phoneApp("⚙️", "Graphics", () => { phone.style.display = "none"; openList("⚙️ Graphics (abhi: " + QUALITY[quality].label + ")", Object.keys(QUALITY).map(k => [QUALITY[k].label, () => { setQuality(k); say("Graphics: " + QUALITY[k].label); }])); });
-phoneApp("🌦️", "Mausam", () => { phone.style.display = "none"; openList("🌦️ Mausam", [["☀️ Saaf", "saaf"], ["🌧️ Baarish", "baarish"], ["🌫️ Kohra", "kohra"], ["❄️ Barf", "barf"]].map(([n, k]) => [n, () => { weather = k; save("weather", k); say("Mausam: " + n); }]).concat([["🌙 Din / Raat badlo", () => { hour = hour > 6 && hour < 18 ? 21 : 10; }]])); });
+phoneApp("🌦️", "Mausam", () => { phone.style.display = "none"; openList("🌦️ Mausam", [["☀️ Saaf", "saaf"], ["🌧️ Baarish", "baarish"], ["🌫️ Kohra", "kohra"], ["❄️ Barf", "barf"]].map(([n, k]) => [n, () => { weather = k; save("weather", k); say("Mausam: " + n); }]).concat([["🔄 Mausam apne aap badle", () => { autoW = !autoW; save("autow", autoW); autoIn = 1; say(autoW ? "Ab mausam apne aap badlega" : "Auto mausam band"); }], ["🌙 Din / Raat badlo", () => { hour = hour > 6 && hour < 18 ? 21 : 10; }]])); });
 // ================= STAGE 2: SHEHAR, TRAFFIC, HAWAI JAHAZ =================
 const interiors = [], doors = [];
 function glowMat(base, rx, ry){
@@ -1864,30 +1860,31 @@ function makePlane(color){
 textured(box(245, 0.1, 16), texture("#33363b", noise, 60, 4), 341, 0.1, -115);
 for(let x = 228; x < 458; x += 12) flat(5, 0.4, 0xf8fafc, x, 0.17, -115);
 const plane = makePlane(0x1d4ed8); let pv = 0;
-function parkPlane(){ plane.position.set(236, 0, -115); plane.rotation.set(0, Math.PI / 2, 0); pv = 0; }
+function parkPlane(n){ plane.position.set(n ? 300 : 236, 0, n ? 650 : -115); plane.rotation.set(0, Math.PI / 2, 0); pv = 0; }
 parkPlane(); sign("✈️ HAWAI ADDA", 236, 8, -104);
 spots.push({x:236, z:-107, r:8, icon:"✈️", fn:() => { parkPlane(); mode = "plane"; player.visible = false; say("✈️ ▲ se speed badhao, phir ⏫ se udo. Utarna runway par.", 8); }});
 function leavePlane(){
   if(plane.position.y > 0.3 || pv > 6) return say("Pehle runway par utro aur ▼ se roko.");
-  const x = plane.position.x, z = plane.position.z; mode = null; player.visible = true; player.position.set(x, 0, z + 5); dog.position.set(x + 2, 0, z + 5); parkPlane(); say("✈️ Utar gaye!");
+  const x = plane.position.x, z = plane.position.z; mode = null; player.visible = true; player.position.set(x, 0, z - 5); dog.position.set(x + 2, 0, z - 5); parkPlane(z > 300 ? 1 : 0); say("✈️ Utar gaye!");
 }
-const onRunway = () => Math.abs(plane.position.z + 115) < 9 && plane.position.x > 218 && plane.position.x < 464;
+const runwayAt = (x, z) => (Math.abs(z + 115) < 9 && x > 218 && x < 464) || (Math.abs(z - 650) < 9 && x > 294 && x < 464);
+const onRunway = () => runwayAt(plane.position.x, plane.position.z);
 function planeTick(dt){
   const gas = (press.up ? 1 : 0) - (press.down ? 1 : 0), turn = (press.left ? 1 : 0) - (press.right ? 1 : 0), lift = (press.rise ? 1 : 0) - (press.sink ? 1 : 0), p = plane.position, air = p.y > 0.05;
   pv = Math.max(air ? 20 : 0, Math.min(50, pv + (gas > 0 ? 14 : gas < 0 ? -22 : air ? 0 : -5) * dt));
   plane.rotation.y += turn * (air ? 1.1 : 1.6) * dt;
   let y = p.y + (pv > 26 && lift > 0 ? 13 : lift < 0 ? -13 : 0) * dt;
   let x = p.x + Math.sin(plane.rotation.y) * pv * dt, z = p.z + Math.cos(plane.rotation.y) * pv * dt;
-  x = Math.max(-185, Math.min(600, x)); z = Math.max(-440, Math.min(185, z)); y = Math.min(90, y);
+  x = boundX(x, z); z = Math.max(-440, Math.min(995, z)); y = Math.min(90, y);
   if(air){
     if(y <= 0){
-      if(Math.abs(z + 115) < 9 && x > 218 && x < 464){ y = 0; say("🛬 Safe landing!"); }
+      if(runwayAt(x, z)){ y = 0; say("🛬 Safe landing!"); }
       else { y = 7; say("Runway par hi utaro."); }
-    } else if(y < 7 && !(Math.abs(z + 115) < 14 && x > 200 && x < 480) && lift <= 0) y = Math.min(7, p.y + 10 * dt);
+    } else if(y < 7 && !((Math.abs(z + 115) < 14 || Math.abs(z - 650) < 14) && x > 200 && x < 480) && lift <= 0) y = Math.min(7, p.y + 10 * dt);
     else if(y < 40 && lift === 0 && pv > 26 && !onRunway()) y = Math.min(40, y + 9 * dt);
   } else if(y <= 0.05){
-    y = 0; x = Math.max(222, Math.min(460, x)); z = Math.max(-122, Math.min(-108, z));
-    if((x >= 460 || x <= 222) && x === p.x) pv = 0;
+    y = 0; const second = z > 300, lo = second ? 297 : 222; x = Math.max(lo, Math.min(460, x)); z = second ? Math.max(643, Math.min(657, z)) : Math.max(-122, Math.min(-108, z));
+    if((x >= 460 || x <= lo) && x === p.x) pv = 0;
   }
   p.set(x, y, z); plane.rotation.x = air ? -lift * 0.18 : 0; plane.rotation.z = air ? -turn * 0.35 : 0;
   plane.prop.rotation.z += dt * (4 + pv);
@@ -2200,6 +2197,276 @@ function rideTick(){
     sun.position.set(p.x + 30, 50, p.z + 20); sun.target.position.copy(p);
   }
 }
+// ================= BADA SHEHAR: paas aane par banta hai (chunk loading) =================
+const CH = 100, chunks = new Map(), cityS = new Map();
+const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647; // sab phones par ek jaisa shehar
+const std = o => new THREE.MeshStandardMaterial(Object.assign({roughness:0.85}, o));
+const gm = {grass:std({map:texture("#5a8f45", noise, 25, 25)}), pave:std({map:texture("#aaa79e", noise, 25, 25)}), gaon:std({map:texture("#6d9a3f", noise, 24, 24)}),
+  roadX:std({map:texture("#383c42", noise, 25, 3)}), line:new THREE.MeshBasicMaterial({color:0xf8fafc}), water:std({color:0x2b7fb8, roughness:0.1, metalness:0.4}),
+  trunk:std({color:0x6f4523}), leaf:std({color:0x357a30}), pine:std({color:0x1f5c34}), pole:std({color:0x30343a})};
+const unit = box(1, 1, 1), coneG = new THREE.ConeGeometry(1, 1, 4), crownG = new THREE.IcosahedronGeometry(1.7, 1), pineG = new THREE.ConeGeometry(1.7, 4.5, 8), trunkG = cyl(0.25, 0.35, 2.4, 7), poleG = cyl(0.1, 0.14, 5, 6), lampG = ball(0.35);
+function preset(w, h, d, mat){ return {w, h, d, mat, geo:box(w, h, d)}; }
+const P = {
+  t1:preset(18, 36, 18, glowMat("#31475e", 6, 9)), t2:preset(16, 26, 16, glowMat("#6b5b73", 5, 7)), t3:preset(24, 30, 18, glowMat("#2f5d62", 8, 8)),
+  ap:preset(26, 16, 12, glowMat("#d8b48a", 8, 4)), ap2:preset(14, 20, 14, glowMat("#c98b7a", 4, 5)),
+  h1:preset(10, 4, 9, std({map:texture("#e9d8a6", bricks, 3, 2)})), h2:preset(10, 4, 9, std({map:texture("#f4a261", bricks, 3, 2)})), hut:preset(8, 3.4, 7, std({map:texture("#d6cfc2", bricks, 3, 2)})),
+  sh:preset(16, 5, 11, std({map:texture("#8ecae6", bricks, 5, 2)}))
+};
+const roofM = {red:std({color:0xb23a2e}), slate:std({color:0x4b5563}), shop:std({color:0xf59e0b})};
+const dummy = new THREE.Object3D();
+function many(group, geo, mat, list){
+  if(!list.length) return;
+  const m = new THREE.InstancedMesh(geo, mat, list.length); m.frustumCulled = false; m.receiveShadow = true;
+  list.forEach((p, i) => { dummy.position.set(p[0], p[1], p[2]); dummy.rotation.set(0, p[3] || 0, 0); dummy.scale.set(p[4] || 1, p[5] || 1, p[6] || 1); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); });
+  group.add(m);
+}
+function plate(g, mat, w, d, x, y, z){ const m = new THREE.Mesh(unit, mat); m.scale.set(w, 0.1, d); m.position.set(x, y, z); m.receiveShadow = true; g.add(m); return m; }
+const special = {"6,1":"mall", "4,1":"hospital", "5,2":"park", "7,3":"stadium", "5,4":"lake", "6,5":"dhaba", "5,7":"gaon", "8,4":"airport", "9,4":"airport"};
+function buildChunk(i, j){
+  const x0 = -510 + i * CH, z0 = 200 + j * CH, key = i + "," + j, kind = special[key], r = rnd(1000 + i * 131 + j * 977);
+  const g = new THREE.Group(), fine = new THREE.Group(), solidsHere = []; g.add(fine); scene.add(g);
+  const village = j >= 6, block = (x, z, w, d) => solidsHere.push({x, z, w:w / 2, d:d / 2});
+  plate(g, village ? gm.gaon : j < 2 && !kind ? gm.pave : gm.grass, CH, CH, x0 + 50, -0.08, z0 + 50);
+  // sadkein
+  const wide = x0 === 90 ? 16 : 10;
+  if(!(kind === "airport" && i === 9)){ const v = plate(g, gm.roadX, CH, wide, x0, 0.04, z0 + 50); v.rotation.y = Math.PI / 2; }
+  plate(g, gm.roadX, CH, 10, x0 + 50, 0.05, z0);
+  const dashes = []; for(let a = 8; a < CH; a += 8){ dashes.push([x0 + a, 0.12, z0, 0, 3.5, 0.02, 0.25]); if(!(kind === "airport" && i === 9)) dashes.push([x0, 0.11, z0 + a, 0, 0.25, 0.02, 3.5]); }
+  many(fine, unit, gm.line, dashes);
+  const lists = {}, roofs = {red:[], slate:[], shop:[]}, trunks = [], leaves = [], pines = [], poles = [], lamps = [];
+  const put = (name, x, z, rot) => { const p = P[name]; (lists[name] = lists[name] || []).push([x, p.h / 2, z, 0]); block(x, z, p.w, p.d); };
+  const roof = (type, name, x, z) => { const p = P[name]; roofs[type].push([x, p.h + 1.3, z, Math.PI / 4, p.w * 0.74, 2.8, p.d * 0.74]); };
+  const tree = (x, z, pine) => { trunks.push([x, 1.2, z]); (pine ? pines : leaves).push([x, pine ? 4.2 : 3.6, z]); block(x, z, 0.7, 0.7); };
+  [18, 64, 86].forEach(a => { poles.push([x0 + a, 2.5, z0 + 6.5]); lamps.push([x0 + a, 5.1, z0 + 6.5]); });
+  if(!kind){
+    [[30, 30], [72, 30], [30, 72], [72, 72]].forEach(([a, b]) => {
+      const x = x0 + a, z = z0 + b, k = r();
+      if(j < 2) put(["t1", "t2", "t3", "t1", "sh"][Math.floor(k * 5)], x, z);
+      else if(j < 4){ if(k < 0.35) put(k < 0.18 ? "ap" : "ap2", x, z); else if(k < 0.85){ [[-9, -9], [9, -9], [-9, 9], [9, 9]].forEach(([c, d], n) => { put(n % 2 ? "h1" : "h2", x + c, z + d); roof("red", "h1", x + c, z + d); }); } else for(let n = 0; n < 9; n++) tree(x - 12 + (n % 3) * 12, z - 12 + Math.floor(n / 3) * 12); }
+      else if(j < 6){ if(k < 0.6){ [-10, 10].forEach(d => { put("sh", x, z + d); roofs.shop.push([x, 5.4, z + d - 5.8, 0, 16, 0.3, 2]); }); } else for(let n = 0; n < 9; n++) tree(x - 12 + (n % 3) * 12, z - 12 + Math.floor(n / 3) * 12); }
+      else { if(k < 0.6){ [[-9, -6], [8, 8]].forEach(([c, d]) => { put("hut", x + c, z + d); roof("slate", "hut", x + c, z + d); }); tree(x + 9, z - 9, true); } else for(let n = 0; n < 9; n++) tree(x - 12 + (n % 3) * 12 + r() * 4, z - 12 + Math.floor(n / 3) * 12 + r() * 4, true); }
+    });
+    for(let n = 0; n < 6; n++) tree(x0 + 12 + n * 15, z0 + 93, village);
+  } else landmark(kind, i, x0, z0, g, block, tree);
+  Object.entries(lists).forEach(([n, l]) => many(g, P[n].geo, P[n].mat, l));
+  Object.entries(roofs).forEach(([n, l]) => many(g, n === "shop" ? unit : coneG, roofM[n], l));
+  many(fine, trunkG, gm.trunk, trunks); many(fine, crownG, gm.leaf, leaves); many(fine, pineG, gm.pine, pines); many(fine, poleG, gm.pole, poles); many(fine, lampG, bulb, lamps);
+  cityS.set(key, solidsHere);
+  return {g, fine, x:x0 + 50, z:z0 + 50};
+}
+const label = (g, text, x, y, z) => { const sp = sign(text, x, y, z); g.add(sp); };
+let swing = null, boat = null;
+function landmark(kind, i, x0, z0, g, block, tree){
+  const cx = x0 + 50, cz = z0 + 50, m = (w, h, d, c, x, y, z) => mesh(box(w, h, d), c, x, y, z, g);
+  if(kind === "mall" || kind === "hospital"){
+    const hosp = kind === "hospital";
+    const b = new THREE.Mesh(box(62, 16, 40), glowMat(hosp ? "#e5e7eb" : "#7c6a9c", 18, 4)); b.position.set(cx, 8, cz); g.add(b); block(cx, cz, 62, 40);
+    m(64, 1, 42, hosp ? 0xdc2626 : 0x312e81, cx, 16.4, cz); m(16, 5, 1, 0x1f2937, cx, 2.5, cz - 20.4); m(22, 0.4, 5, 0xfacc15, cx, 5.4, cz - 22);
+    label(g, hosp ? "🏥 CITY HOSPITAL" : "🏬 GRAND MALL", cx, 20, cz - 20);
+    [-32, 32].forEach(o => tree(cx + o, cz - 30));
+  }
+  if(kind === "park"){
+    plate(g, gm.line, 4, 80, cx, 0.02, cz);
+    for(let n = 0; n < 14; n++){ tree(x0 + 12 + n * 5.8, z0 + 90); if(n % 2) tree(x0 + 92, z0 + 12 + n * 5.5); }
+    [-4, 4].forEach(o => { m(0.3, 5, 0.3, 0xdc2626, 20 + o, 2.5, z0 + 48); block(20 + o, z0 + 48, 0.3, 0.3); }); m(8.6, 0.3, 0.3, 0xdc2626, 20, 5, z0 + 48);
+    swing = new THREE.Group(); swing.position.set(20, 5, z0 + 48); g.add(swing); [-1, 1].forEach(o => mesh(box(0.08, 3.8, 0.08), 0x9ca3af, o, -1.9, 0, swing)); mesh(box(2.4, 0.2, 0.9), 0x2563eb, 0, -3.8, 0, swing);
+    m(2, 3, 2, 0xfacc15, 65, 1.5, z0 + 40); const s = m(1.6, 0.2, 7, 0x16a34a, 65, 1.6, z0 + 45); s.rotation.x = 0.42; block(65, z0 + 40, 2, 2);
+    [0xf97316, 0x2563eb, 0xdb2777].forEach((c, n) => m(3, 0.7, 1.2, c, 52 + n * 8, 0.5, z0 + 62));
+    label(g, "🌳 CENTRAL PARK", cx, 8, z0 + 14);
+  }
+  if(kind === "stadium"){
+    plate(g, gm.gaon, 60, 60, cx, 0.02, cz); plate(g, std({color:0xd9b77e}), 5, 22, cx, 0.05, cz);
+    [[cx, cz + 36, 74, 6], [cx - 36, cz, 6, 66], [cx + 36, cz, 6, 66]].forEach(([x, z, w, d]) => { m(w, 4, d, 0x64748b, x, 2, z); m(w, 1.5, d * 0.7, 0x1d4ed8, x, 4.7, z); block(x, z, w, d); });
+    [-1, 0, 1].forEach(o => { m(0.15, 1.4, 0.15, 0xfef3c7, cx + o * 0.35, 0.7, cz - 11); m(0.15, 1.4, 0.15, 0xfef3c7, cx + o * 0.35, 0.7, cz + 11); });
+    const bowler = human(0x16a34a, 0xf8fafc); bowler.position.set(cx, 0, cz + 12); bowler.rotation.y = Math.PI; g.add(bowler);
+    label(g, "🏏 STADIUM", cx, 9, cz - 34);
+  }
+  if(kind === "lake"){
+    const w = new THREE.Mesh(new THREE.CircleGeometry(30, 36), gm.water); w.rotation.x = -Math.PI / 2; w.position.set(cx, 0.06, cz + 4); g.add(w); block(cx, cz + 4, 44, 44);
+    for(let n = 0; n < 16; n++){ const a = n / 16 * 6.283; if(Math.sin(a) > -0.8) tree(cx + Math.cos(a) * 38, cz + 4 + Math.sin(a) * 38); }
+    boat = new THREE.Group(); g.add(boat); mesh(box(2.6, 0.8, 5), 0xb45309, 0, 0.5, 0, boat); mesh(box(2.2, 0.2, 1), 0xfacc15, 0, 1, -1, boat); boat.position.set(cx, 0, cz - 20);
+    label(g, "🛶 NAINI JHEEL", cx, 7, z0 + 14);
+  }
+  if(kind === "dhaba"){
+    m(20, 4, 10, 0x9a3412, cx, 2, cz + 6); m(23, 0.5, 14, 0xfacc15, cx, 4.3, cz + 4); block(cx, cz + 6, 20, 10);
+    [-8, 0, 8].forEach(o => { m(3, 0.2, 3, 0x8b5a2b, cx + o, 0.9, cz - 8); m(0.3, 0.9, 0.3, 0x5b3a1e, cx + o, 0.45, cz - 8); const h = human(0xf8fafc, 0x374151); h.position.set(cx + o, 0, cz - 5); h.rotation.y = Math.PI; g.add(h); });
+    label(g, "🫓 PAHADI DHABA", cx, 7.5, cz);
+  }
+  if(kind === "gaon"){
+    mesh(cyl(6, 6.5, 0.8, 20), 0x9ca3af, cx, 0.4, cz, g); mesh(cyl(0.7, 1, 6, 8), 0x6f4523, cx, 3, cz, g); mesh(new THREE.IcosahedronGeometry(5, 1), 0x2f7d32, cx, 8, cz, g); block(cx, cz, 9, 9);
+    [[-28, -20], [26, -18], [-26, 24], [28, 22]].forEach(([a, b]) => { m(9, 3.4, 8, 0xd6cfc2, cx + a, 1.7, cz + b); mesh(new THREE.ConeGeometry(7, 3, 4), 0x4b5563, cx + a, 4.9, cz + b, g).rotation.y = Math.PI / 4; block(cx + a, cz + b, 9, 8); });
+    [0, 1, 2].forEach(n => m(70, 0.6 + n * 0.5, 3, [0x84a98c, 0xa3b18a, 0xbc9e62][n], cx, 0.3 + n * 0.25, z0 + 90 + n * 3));
+    label(g, "🏡 PAHADI GAON", cx, 13, cz);
+  }
+  if(kind === "airport" && i === 8){
+    plate(g, gm.roadX, 170, 16, 378, 0.1, 650).material = gm.roadX;
+    for(let x = 302; x < 458; x += 12) plate(g, gm.line, 5, 0.4, x, 0.17, 650);
+    m(30, 8, 12, 0xe5e7eb, 340, 4, 625); block(340, 625, 30, 12); m(6, 18, 6, 0x94a3b8, 368, 9, 624); m(8, 3, 8, 0x1d4ed8, 368, 19, 624); block(368, 624, 6, 6);
+    label(g, "✈️ NAYA HAWAI ADDA", 340, 12, 625);
+  }
+}
+function citySolid(x, z, r){
+  const i = Math.floor((x + 510) / CH), j = Math.floor((z - 200) / CH);
+  for(let a = i - 1; a <= i + 1; a++) for(let b = j - 1; b <= j + 1; b++){
+    const list = cityS.get(a + "," + b); if(list && list.some(s => Math.abs(x - s.x) < s.w + r && Math.abs(z - s.z) < s.d + r)) return true;
+  }
+  return false;
+}
+let shown = 0;
+function chunkTick(){
+  const air = flying || mode === "plane" || mode === "drone", at = air ? camera.position : player.position;
+  const reach = air ? 3.4 : quality === "low" ? 1.3 : quality === "high" ? 2.4 : 1.8;
+  let built = false; shown = 0;
+  for(let i = 0; i < 10; i++) for(let j = 0; j < 8; j++){
+    const key = i + "," + j, dist = Math.hypot(-460 + i * CH - at.x, 250 + j * CH - at.z), want = dist < reach * CH + 40;
+    let c = chunks.get(key);
+    if(!c && want && (!built || dist < 90)){ c = buildChunk(i, j); chunks.set(key, c); built = true; }
+    if(c){ c.g.visible = want; c.fine.visible = dist < (quality === "low" ? 120 : 190); if(want) shown++; }
+  }
+}
+
+// ---- Highway flyover aur surang ----
+const flyH = z => z < 430 || z > 590 ? 0 : z < 470 ? (z - 430) / 40 * 7 : z > 550 ? (590 - z) / 40 * 7 : 7;
+let deck = false;
+const fly = new THREE.Group(); scene.add(fly);
+const slab = (w, h, d, c, x, y, z, p = fly) => mesh(box(w, h, d), c, x, y, z, p);
+slab(12, 0.5, 80, 0x383c42, 90, 6.75, 510); [-5.9, 5.9].forEach(o => slab(0.3, 1, 80, 0xfacc15, 90 + o, 7.5, 510));
+[[450, -1], [570, 1]].forEach(([z, k]) => { const a = Math.atan2(7, 40) * k, len = Math.hypot(40, 7); slab(12, 0.5, len, 0x383c42, 90, 3.25, z).rotation.x = a; [-5.9, 5.9].forEach(o => slab(0.3, 1, len, 0xfacc15, 90 + o, 4, z).rotation.x = a); });
+[475, 488, 515, 530, 545].forEach(z => [-7, 7].forEach(o => { slab(1.2, 7, 1.2, 0x9ca3af, 90 + o * 0.78, 3.4, z); solid(90 + o * 0.78, z, 1.2, 1.2); }));
+const tunnel = new THREE.Group(); scene.add(tunnel);
+[-9, 9].forEach(o => { slab(1.5, 7.5, 80, 0x57534e, 90 + o, 3.75, 850, tunnel); solid(90 + o, 850, 1.5, 80); });
+slab(20, 1, 80, 0x44403c, 90, 7.8, 850, tunnel);
+for(let z = 815; z <= 885; z += 10) [-8.1, 8.1].forEach(o => shine(box(0.2, 0.5, 2), new THREE.MeshBasicMaterial({color:0xffd27a}), 90 + o, 5, z, tunnel));
+[-26, 26].forEach(o => [830, 870].forEach(z => mesh(new THREE.ConeGeometry(17, 24, 9), 0x4d6b45, 90 + o, 12, z, tunnel)));
+mesh(new THREE.ConeGeometry(14, 14, 9), 0x4d6b45, 90, 15, 850, tunnel);
+const gate = sign("⛰️ SURANG", 90, 10, 808); tunnel.add(gate);
+// pahad
+const peaks = new THREE.Group(); scene.add(peaks);
+for(let n = 0; n < 16; n++){ const x = -520 + n * 68, h = 70 + (n * 37) % 50; mesh(new THREE.ConeGeometry(52, h, 7), 0x5f7565, x, h / 2 - 1, 1045 + (n % 3) * 14, peaks); mesh(new THREE.ConeGeometry(52 * 0.3, h * 0.3, 7), 0xf8fafc, x, h * 0.85 - 0.6, 1045 + (n % 3) * 14, peaks); }
+
+// ---- Naye kaam ----
+let fun = null, cricket = null, race = null;
+const ballM = mesh(ball(0.18), 0xdc2626, 240, -5, 550);
+function startFun(dur, move, end){ fun = {t:0, dur, move, end}; mode = "fun"; }
+function stopFun(){ const f = fun; fun = null; mode = null; player.visible = true; f.end(); }
+function hit(){
+  if(!cricket || cricket.done) return;
+  const miss = Math.abs(cricket.t - 1.5); cricket.done = true;
+  const pay2 = miss < 0.14 ? 50 : miss < 0.32 ? 20 : 0;
+  if(pay2){ money += pay2; save("paise", money); tone(700, 1400, 0.25, 0.3, "square"); say((pay2 === 50 ? "🎉 SIX! " : "👏 FOUR! ") + "₹" + pay2 + " mile", 3); }
+  else say(cricket.t < 1.5 ? "😅 Jaldi maar diya!" : "😅 Der ho gayi!", 3);
+}
+spots.push({x:240, z:539, r:5, icon:"🏏", fn:() => { if(cricket) return; cricket = {t:0, done:false}; say("🏏 Gend aa rahi hai... paas aate hi 🏏 dabao!", 2); }});
+spots.push({x:20, z:444, r:5, icon:"🛝", fn:() => { say("🛝 Jhoola! Utarne ke liye 🚶 dabao."); startFun(20, k => { const a = Math.sin(k * 2.4) * 0.8; if(swing) swing.rotation.x = a; player.position.set(20, 1.2 + (1 - Math.cos(a)) * 3.8, 448 - Math.sin(a) * 3.8); player.rotation.y = 0; }, () => { if(swing) swing.rotation.x = 0; player.position.set(20, 0, 442); say("😄 Mazaa aaya!"); }); }});
+spots.push({x:40, z:613, r:5, icon:"🛶", fn:() => { if(!pay(30)) return; say("🛶 Naav chal padi!"); startFun(28, k => { const a = -Math.PI / 2 + k / 28 * 6.283, x = 40 + Math.cos(a) * 22, z = 654 + Math.sin(a) * 22; if(boat){ boat.position.set(x, 0, z); boat.rotation.y = -a; } player.position.set(x, 0.3, z); player.rotation.y = -a; }, () => { player.position.set(40, 0, 613); if(boat) boat.position.set(40, 0, 630); say("🛶 Sair poori!"); }); }});
+spots.push({x:140, z:309, r:7, icon:"🛍️", fn:() => openList("🏬 Grand Mall  (₹" + money + ")", [["Peela T-shirt  ₹120", () => { if(pay(120)){ wear(0xfacc15); say("👕 Pehan liya!"); } }], ["Safed T-shirt  ₹120", () => { if(pay(120)){ wear(0xf8fafc); say("👕 Pehan liya!"); } }], food("Ice Cream", 30), food("Momos", 60)])});
+spots.push({x:-60, z:309, r:7, icon:"🏥", fn:() => openList("🏥 City Hospital", [["💊 Dawai delivery ka kaam lo", () => mission("💊 Dawai")]])});
+spots.push({x:140, z:742, r:7, icon:"🫓", fn:() => openList("🫓 Pahadi Dhaba  (₹" + money + ")", [food("Mandua Roti", 40), food("Kafuli", 60), food("Jhangora Kheer", 50), food("Chai", 10)])});
+spots.push({x:40, z:938, r:6, icon:"🥛", fn:() => { if(order) return say("Pehle wali delivery poori karo."); const [x, z] = [[12, 938], [66, 940], [14, 982], [68, 980]][Math.floor(Math.random() * 4)]; order = {x, z}; setTarget(order); orderTime = t; say("🥛 Doodh peele nishan par pahunchao! ₹100–150"); }});
+const racePts = [[90, 300], [190, 300], [190, 500], [-10, 500], [-10, 300], [90, 215]];
+const ring = new THREE.Mesh(new THREE.TorusGeometry(5, 0.5, 8, 28), new THREE.MeshBasicMaterial({color:0x22c55e})); ring.visible = false; scene.add(ring);
+spots.push({x:104, z:212, r:6, icon:"🏁", fn:() => openList("🏁 Street Race: 120 second mein 6 gate  (Inaam ₹300)", [["Shuru karo", () => { race = {i:0, left:120}; say("🏁 Bhaago! Hare gole se niklo. Gaadi se jao to aasaan.", 5); }]])});
+sign("🏁 RACE", 104, 5, 212);
+const coins = [], coinG = cyl(0.9, 0.9, 0.18, 16), coinM = std({color:0xffc400, metalness:0.7, roughness:0.25, emissive:0x553b00});
+{ const r = rnd(4242); for(let n = 0; n < 45; n++){ const line = Math.floor(r() * 7), c = new THREE.Mesh(coinG, coinM); const along = 215 + r() * 750; if(n % 2) c.position.set(-310 + line * 100, 1.2, along); else c.position.set(-400 + r() * 800, 1.2, 200 + line * 100); c.rotation.x = Math.PI / 2; scene.add(c); coins.push(c); } }
+
+// Bus aur metro naye shehar tak
+nodes.n1 = [90, 300]; edges.push(["c", "n1"]);
+busStops.n1 = {naam:"🏙️ Naya Shehar", drop:[102, 312], wait:[102, 312]};
+sign("🚏 Bus", 102, 3.6, 314); spots.push({x:102, z:312, r:3.5, icon:"🚌", fn:() => openList("🚌 Bus kahan le jaaye?  (₹" + money + ")", busMenu("n1"))});
+[["Naya Shehar Metro", 40, 311], ["Gaon Metro", 68, 911]].forEach(([naam, x, z]) => {
+  const s = {naam, x, z}; metroStops.push(s);
+  [-2.6, 2.6].forEach(o => { mesh(box(0.3, 3, 3), 0x475569, x + o, 1.5, z); solid(x + o, z, 0.3, 3); });
+  mesh(box(5.6, 0.3, 3.4), 0x7c3aed, x, 3.2, z); sign("Ⓜ️ " + naam, x, 5, z);
+  spots.push({x, z, r:3.5, icon:"🚇", fn:() => openList("🚇 Kahan jaana hai?", metroStops.filter(o => o !== s).map(o => [o.naam, () => startMetro(s, o)]))});
+});
+spots.push({x:300, z:642, r:8, icon:"✈️", fn:() => { parkPlane(1); mode = "plane"; player.visible = false; say("✈️ ▲ se speed badhao, phir ⏫ se udo.", 7); }});
+places.push(["🏙️ Naya Shehar", 102, 215], ["🌳 Central Park", 40, 412], ["🏬 Grand Mall", 140, 308], ["🏥 City Hospital", -60, 308], ["🏏 Stadium", 240, 520], ["🛶 Jheel", 40, 610], ["🫓 Dhaba", 140, 725], ["✈️ Naya Hawai Adda", 300, 636], ["🏡 Gaon", 40, 915]);
+const boundX = (x, z) => z > 200 ? Math.max(-505, Math.min(465, x)) : Math.max(-185, Math.min(600, x));
+
+// ---- Naye shehar ki gaadiyan aur log ----
+const pool = [...Array(10)].map((_, n) => ({g:n % 5 === 4 ? makeBus(0x0d9488) : makeCar([0xef4444, 0x3b82f6, 0xf8fafc, 0x111827, 0xf59e0b][n % 5]), walker:false}))
+  .concat([...Array(10)].map((_, n) => ({g:human([0xf97316, 0x14b8a6, 0xeab308, 0xef4444, 0x8b5cf6][n % 5], 0x1f2937), walker:true})));
+function respawn(o){
+  const p = player.position, ns = Math.random() < 0.5, base = ns ? -510 : 200, along = ns ? p.z : p.x, across = ns ? p.x : p.z;
+  o.ns = ns; o.line = base + Math.round((across - base) / 100) * 100 + (Math.random() < 0.3 ? 100 : 0); o.line = ns ? Math.max(-410, Math.min(390, o.line)) : Math.max(300, Math.min(900, o.line));
+  o.dir = Math.random() < 0.5 ? 1 : -1; o.s = along + (Math.random() < 0.5 ? -1 : 1) * (45 + Math.random() * 110);
+  o.s = ns ? Math.max(210, Math.min(980, o.s)) : Math.max(-500, Math.min(455, o.s));
+}
+function poolTick(dt){
+  const p = player.position, on = p.z > 150;
+  pool.forEach(o => {
+    o.g.visible = on; if(!on) return;
+    if(o.s === undefined || Math.hypot(o.g.position.x - p.x, o.g.position.z - p.z) > 210) respawn(o);
+    const side = o.walker ? (o.line === 90 && o.ns ? 10.5 : 7) : 2.6, x = o.ns ? o.line + o.dir * side : o.s, z = o.ns ? o.s : o.line - o.dir * side;
+    const stop = !o.walker && Math.hypot(p.x - x, p.z - z) < 7;
+    if(!stop) o.s += o.dir * (o.walker ? 1.8 : 11) * dt;
+    if(o.s > (o.ns ? 985 : 460)) o.dir = -1; if(o.s < (o.ns ? 205 : -500)) o.dir = 1;
+    o.g.position.set(x, o.ns && o.line === 90 && !o.walker ? flyH(z) : 0, z);
+    o.g.rotation.y = o.ns ? (o.dir > 0 ? 0 : Math.PI) : o.dir * Math.PI / 2;
+    if(o.walker) walk(o.g, t, true); else if(!stop) o.g.wheels.forEach(w => w.rotation.x += 11 * dt / 0.5);
+  });
+}
+
+let autoW = load("autow", false), autoIn = 5;
+function worldTick(dt){
+  chunkTick(); poolTick(dt);
+  const p = player.position;
+  if(autoW){ autoIn -= dt; if(autoIn < 0){ autoIn = 90; weather = ["saaf", "saaf", "saaf", "baarish", "kohra", "barf"][Math.floor(Math.random() * 6)]; } }
+  // flyover
+  const obj = driving ? myCar : !mode && !flying ? player : null;
+  if(obj){
+    const q = obj.position;
+    if(!deck && Math.abs(q.x - 90) < 6 && ((q.z > 429 && q.z < 440) || (q.z > 580 && q.z < 591))) deck = true;
+    if(deck){ if(q.z < 430 || q.z > 590 || Math.abs(q.x - 90) > 9){ deck = false; q.y = 0; } else { q.x = Math.max(85, Math.min(95, q.x)); q.y = flyH(q.z); } }
+  }
+  const far = p.z < 60 && !flying && mode !== "plane";
+  fly.visible = !far && Math.abs(p.z - 510) < 320; tunnel.visible = !far && Math.abs(p.z - 850) < 320; peaks.visible = p.z > 500 || flying || mode === "plane";
+  coins.forEach(c => {
+    if(c.userData.got) return;
+    c.visible = Math.hypot(c.position.x - p.x, c.position.z - p.z) < 130; c.rotation.z += dt * 2;
+    if(c.visible && !mode && !flying && Math.hypot(c.position.x - p.x, c.position.z - p.z) < 2.4){ c.userData.got = true; c.visible = false; money += 10; save("paise", money); tone(1200, 1800, 0.12, 0.25, "square"); say("🪙 ₹10 mile!", 1.5); }
+  });
+  if(fun){ fun.t += dt; fun.move(fun.t); if(fun && fun.t >= fun.dur) stopFun(); }
+  if(cricket){
+    cricket.t += dt;
+    const k = Math.min(1.15, cricket.t / 1.5); ballM.position.set(240, 0.4 + Math.abs(Math.sin(k * 5)) * 1.2, 562 - 23 * k);
+    if(cricket.done && cricket.t < 2.6) ballM.position.set(240 + (cricket.t - 1.5) * 8, 1 + Math.max(0, cricket.t - 1.5) * 14, 540 + (cricket.t - 1.5) * 20);
+    if(cricket.t > 2.6){ if(!cricket.done) say("🎯 Out! Phir try karo.", 3); cricket = null; ballM.position.y = -5; }
+  }
+  ring.visible = !!race;
+  if(race){
+    const [x, z] = racePts[race.i]; ring.position.set(x, 4, z); ring.rotation.y = race.i % 2 ? 0 : Math.PI / 2; race.left -= dt;
+    if(Math.hypot(p.x - x, p.z - z) < 8){ race.i++; tone(900, 1300, 0.2, 0.3, "square"); }
+    if(race.i >= racePts.length){ money += 300; save("paise", money); say("🏆 Race jeet gaye! ₹300", 6); race = null; }
+    else if(race.left <= 0){ say("⏰ Time khatam. Phir try karo!", 5); race = null; }
+    else { msgTime = 0.3; hud.textContent = "🏁 Gate " + (race.i + 1) + "/" + racePts.length + "  •  ⏱️ " + Math.ceil(race.left) + "s"; }
+  }
+  // naksha
+  if(p.z > 110){
+    const dot = (x, z, color, w = 4, h = 4) => { mini.fillStyle = color; mini.fillRect(60 + (x - p.x) * 0.8 - w / 2, 60 + (z - p.z) * 0.8 - h / 2, w, h); };
+    for(let z = 200; z <= 900; z += 100) dot(-10, z, "#555", 800, 8);
+    for(let x = -510; x <= 390; x += 100) dot(x, 600, "#555", x === 90 ? 13 : 8, 640);
+    dot(90, 510, "#facc15", 5, 128); dot(90, 850, "#78716c", 16, 64);
+    [[140, 350, "#a78bfa"], [-60, 350, "#fff"], [40, 450, "#16a34a"], [240, 550, "#0ea5e9"], [40, 654, "#2b7fb8"], [140, 752, "#f97316"], [40, 950, "#b45309"], [378, 650, "#111"]].forEach(([x, z, c]) => dot(x, z, c, 18, 18));
+    coins.forEach(c => !c.userData.got && dot(c.position.x, c.position.z, "#ffd700", 3, 3));
+    if(race) dot(Math.max(p.x - 68, Math.min(p.x + 68, racePts[race.i][0])), Math.max(p.z - 68, Math.min(p.z + 68, racePts[race.i][1])), "#22c55e", 9, 9);
+    if(order) dot(Math.max(p.x - 68, Math.min(p.x + 68, order.x)), Math.max(p.z - 68, Math.min(p.z + 68, order.z)), "#fde047", 9, 9);
+    dot(p.x, p.z, "#ff2d2d", 6, 6);
+  }
+}
+function showMap(){
+  const g = bigMap.getContext("2d"), px = x => (x + 530) * 0.275, pz = z => (z + 450) * 0.275;
+  g.fillStyle = "#3f7a3a"; g.fillRect(0, 0, 320, 400); g.fillStyle = "#1668a6"; g.fillRect(px(470), 0, 40, pz(320)); g.fillRect(px(-190), pz(-5), px(200) - px(-190), 3);
+  g.fillStyle = "#4b5563"; [-90, 0, 90].forEach(x => g.fillRect(px(x) - 1, pz(-190), 2, pz(190) - pz(-190))); [-90, -24, 24, 90].forEach(z => g.fillRect(px(-190), pz(z) - 1, px(440) - px(-190), 2));
+  for(let z = 200; z <= 900; z += 100) g.fillRect(px(-510), pz(z) - 1, px(465) - px(-510), 2);
+  for(let x = -510; x <= 390; x += 100) g.fillRect(px(x) - (x === 90 ? 2 : 1), pz(200), x === 90 ? 4 : 2, pz(995) - pz(200));
+  g.fillStyle = "#c2410c"; g.fillRect(px(-73), pz(128) - 1, px(455) - px(-73), 2);
+  g.font = "11px sans-serif"; g.textAlign = "center";
+  [...places, ...dhams.map(d => [d.naam, d.x, d.z])].forEach(([n, x, z]) => g.fillText([...n][0], px(x), pz(z) + 4));
+  g.fillStyle = "#ff2d2d"; g.beginPath(); g.arc(px(player.position.x), pz(player.position.z), 4, 0, 7); g.fill();
+  bigMap.style.display = "block";
+}
 const clock = new THREE.Clock(), eye = new THREE.Vector3(6, 6, 40), wp = water.geometry.attributes.position;
 function loop(){
   requestAnimationFrame(loop);
@@ -2238,8 +2505,8 @@ function loop(){
       } else {
         const y = heli.position.y, lift = (press.rise ? 1 : 0) - (press.sink ? 1 : 0);
         heli.position.y = y < 35 ? Math.min(35, y + dt * 14) : Math.max(35, Math.min(70, y + lift * 14 * dt));
-        heli.position.x = Math.max(-185, Math.min(600, nx));
-        heli.position.z = Math.max(-440, Math.min(185, nz));
+        heli.position.x = boundX(nx, nz);
+        heli.position.z = Math.max(-440, Math.min(995, nz));
       }
     }
     else if(driving){ if(free(nx, nz, 1.4)) who.position.set(nx, 0, nz); else speed = 0; }
@@ -2416,7 +2683,7 @@ function loop(){
   dot(226, 46, "#f59e0b", 24, 14); dot(300, 58, "#cbd5e1", 30, 18); dot(355, 61, "#e11d48", 24, 14); dot(400, 56, "#7c3aed", 14, 10); dot(who.position.x, 128, "#c2410c", 160, 3); dot(530, 40, "#1668a6", 100, 320);
   mini.fillStyle = "#ff2d2d"; mini.fillRect(57, 57, 6, 6);
   extraCam();
-  netTick(dt); orbitCam(dt); weatherTick(dt); skyTick(); lodTick(dt); dashTick(); bonnetCam(); rideTick();
+  netTick(dt); orbitCam(dt); weatherTick(dt); skyTick(); lodTick(dt); worldTick(dt); dashTick(); bonnetCam(); rideTick();
   if(darshan) drawDarshan(dt, t);
   else if(mode === "metro") drawMetro();
   else renderer.render(scene, camera);
